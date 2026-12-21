@@ -9,7 +9,6 @@
         "Category": "System Information",
         "Description": "A terminal in a panel",
         "Icon": "utilities-terminal",
-        "Id": "org.sonicde.terminalpanel",
         "License": "GPL-2.0+",
         "Name": "Terminal Panel",
         "Website": "https://sonicde.org"
