@@ -8,7 +8,6 @@
 #ifndef COMICPROVIDERWRAPPER_H
 #define COMICPROVIDERWRAPPER_H
 
-#include "comic_debug.h"
 #include "comicprovider.h"
 #include "types.h"
 
@@ -17,6 +16,8 @@
 #include <QImage>
 #include <QImageReader>
 #include <QJSValue>
+
+#include <Sonic/Logging/Log>
 
 namespace KPackage
 {
@@ -174,7 +175,7 @@ public:
 
     Q_INVOKABLE void print(const QJSValue &str)
     {
-        qCDebug(PLASMA_COMIC) << str.toString();
+        sonicDebug() << str.toString();
     }
 
     IdentifierType identifierType() const;

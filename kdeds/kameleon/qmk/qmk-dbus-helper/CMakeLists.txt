@@ -23,24 +23,16 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(polkitqt6 REQUIRED IMPORTED_TARGET polkit-qt6-core-1)
 set(HAVE_POLKIT_SUPPORT ON)
 
-# Executable MUST be created before ecm_qt_declare_logging_category references it.
 add_executable(kameleon-qmk-helper
     qmk-dbus-helper.cpp
     qmk-dbus-helper.h
-)
-
-# Logging category (target already exists above)
-ecm_qt_declare_logging_category(kameleon-qmk-helper
-    HEADER qmk-dbus-helper_debug.h
-    IDENTIFIER QMKDBUS
-    CATEGORY_NAME org.kde.kameleon.qmk.dbus.helper
-    DESCRIPTION "Kameleon QMK D-Bus helper service"
 )
 
 target_link_libraries(kameleon-qmk-helper PRIVATE
     Qt6::Core
     Qt6::DBus
     Qt6::Gui
+    Sonic::Logging
 )
 
 if(HAVE_VIA_SUPPORT)

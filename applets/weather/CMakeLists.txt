@@ -66,16 +66,8 @@ plasma_add_applet(org.kde.plasma.weather
         NO_LINT # https://qt-project.atlassian.net/browse/QTBUG-145572
 )
 
-ecm_qt_declare_logging_category(org.kde.plasma.weather
-    HEADER weathercontroller_debug.h
-    IDENTIFIER WEATHER::CONTROLLER
-    CATEGORY_NAME org.kde.applets.weather.controller
-    DEFAULT_SEVERITY Info
-    DESCRIPTION "Weather controller"
-    EXPORT PLASMAWORKSPACE
-)
-
 target_link_libraries(org.kde.plasma.weather PRIVATE
+    Sonic::Logging
     KF6::UnitConversion
     KF6::I18n
     Qt::Core

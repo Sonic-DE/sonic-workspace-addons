@@ -4,7 +4,6 @@
 */
 
 #include "kameleon.h"
-#include "kameleon_debug.h"
 
 #include <KConfigGroup>
 #include <KPluginFactory>
@@ -12,8 +11,13 @@
 
 #include <QColor>
 
+#include <Sonic/Logging/Logging>
+
 #include "qmk/qmk.h"
 #include "sysfs/sysfs.h"
+
+SONIC_LOGGING_COMPONENT("org.sonicde.workspace-addons.kameleon")
+SONIC_LOGGING_AUTO_INSTALL()
 
 K_PLUGIN_CLASS_WITH_JSON(Kameleon, "kameleon.json")
 
@@ -53,7 +57,7 @@ bool Kameleon::isEnabled()
 void Kameleon::setEnabled(bool enabled)
 {
     if (enabled != m_enabled) {
-        qCDebug(KAMELEON) << "enabled changed" << enabled;
+        sonicDebug() << "enabled changed" << enabled;
         m_enabled = enabled;
         m_config->group(u"General"_s).writeEntry<bool>("DeviceLedsAccentColored", enabled);
         m_config->sync();

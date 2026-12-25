@@ -9,12 +9,15 @@
 
 #include "note.h"
 
-#include <QDebug>
 #include <QStandardPaths>
 #include <QUuid>
 
 #include <KDirWatch>
 #include <KIO/CopyJob>
+
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.workspace-addons.notes")
 
 class FileNote : public Note
 {
@@ -114,7 +117,7 @@ void FileNote::save(const QString &text)
     if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         file.write(text.toUtf8());
     } else {
-        qWarning() << "Could not write notes to file" << m_path;
+        sonicWarning() << "Could not write notes to file" << m_path;
     }
     setNoteText(text);
 

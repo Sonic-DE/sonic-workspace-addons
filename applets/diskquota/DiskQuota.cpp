@@ -170,7 +170,7 @@ void DiskQuota::quotaProcessFinished(int exitCode, QProcess::ExitStatus exitStat
 
     // get quota output
     const QString rawData = QString::fromLocal8Bit(m_quotaProcess->readAllStandardOutput());
-    //     qDebug() << rawData;
+    //     sonicDebug() << rawData;
 
     const QStringList lines = rawData.split(QRegularExpression(QStringLiteral("[\r\n]")), Qt::SkipEmptyParts);
     // Testing
@@ -233,7 +233,7 @@ void DiskQuota::quotaProcessFinished(int exitCode, QProcess::ExitStatus exitStat
         maxQuota = qMax(maxQuota, percent);
     }
 
-    //     qDebug() << "QUOTAS:" << quotas;
+    //     sonicDebug() << "QUOTAS:" << quotas;
 
     // make sure max quota is 100. Could be more, due to the
     // hard limit > soft limit, and we take soft limit as 100%

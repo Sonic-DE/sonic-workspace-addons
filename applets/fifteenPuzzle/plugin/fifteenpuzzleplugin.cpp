@@ -4,12 +4,14 @@
  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
  */
 
-#include "debug_p.h"
 #include "fifteenimageprovider.h"
 
-#include <QDebug>
 #include <QQmlEngine>
 #include <QQmlExtensionPlugin>
+
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.workspace-addons.fifteenpuzzle")
 
 class FifteenPuzzlePlugin : public QQmlExtensionPlugin
 {
@@ -24,7 +26,7 @@ public:
     }
     void initializeEngine(QQmlEngine *engine, const char *uri) override
     {
-        qCDebug(PLASMA_FIFTEENPUZZLE) << "initializeEngine called, uri is " << uri;
+        sonicDebug() << "initializeEngine called, uri is " << uri;
         engine->addImageProvider(QStringLiteral("fifteenpuzzle"), new FifteenImageProvider());
     }
 };

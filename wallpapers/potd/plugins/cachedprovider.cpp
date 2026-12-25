@@ -16,7 +16,7 @@
 #include <QStandardPaths>
 #include <QThreadPool>
 
-#include "debug.h"
+#include <Sonic/Logging/Log>
 
 LoadImageDataThread::LoadImageDataThread(const QString &filePath)
     : m_localPath(filePath)
@@ -43,10 +43,10 @@ void LoadImageDataThread::run()
                 data.title = jsonObject.value(QLatin1String("Title")).toString();
                 data.author = jsonObject.value(QLatin1String("Author")).toString();
             } else {
-                qCWarning(WALLPAPERPOTD) << "Failed to read the wallpaper information!";
+                sonicWarning() << "Failed to read the wallpaper information!";
             }
         } else {
-            qCWarning(WALLPAPERPOTD) << "Failed to open the wallpaper information file!";
+            sonicWarning() << "Failed to open the wallpaper information file!";
         }
     }
 
@@ -77,7 +77,7 @@ void SaveImageThread::run()
         infoFile.write(QJsonDocument(jsonObject).toJson(QJsonDocument::Compact));
         infoFile.close();
     } else {
-        qCWarning(WALLPAPERPOTD) << "Failed to save the wallpaper information!";
+        sonicWarning() << "Failed to save the wallpaper information!";
     }
 
     Q_EMIT done(localPath);

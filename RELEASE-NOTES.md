@@ -7,7 +7,8 @@ Extra desktop widgets, wallpaper plugins and helpers that add more ways to perso
 - New Terminal widget: Sonic Terminal with its tabs, split views and find, in a popup from a panel button. Resize the popup and it keeps its size. Opening a terminal anywhere opens the popup with a new tab, and your color scheme's transparency and blur apply behind the terminal text.
 - Typing `exit` in the last tab of Terminal Panel now closes the panel, with a new terminal ready for next time; the Terminal widget's popup closes the same way.
 - Terminal Panel is now only offered under Add Panel and holds only the terminal. You can have one terminal there or in the Terminal widget, not several: once one is added, neither is offered again until it's removed.
-- Behind the scenes: the Color Picker and Comic Strip widgets build without warnings.
+- The keyboard light helpers now keep their messages in SonicDE's usual log files, each under its own name, and the widgets' messages go to the desktop's own log.
+- Behind the scenes: the Color Picker and Comic Strip widgets build without warnings, and all of the add-ons' messages go through SonicDE's own logging.
 
 ## 6.8.2 (2026-11-10)
 

@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: SonicDE
 
 #include "qmk-dbus-helper.h"
-#include "qmk-dbus-helper_debug.h"
 
 #include <QCoreApplication>
 #include <QDBusConnection>
@@ -20,6 +19,10 @@
 #include <polkit-qt6-1/polkitqt1-authority.h>
 #include <polkit-qt6-1/polkitqt1-subject.h>
 #endif
+
+#include <Sonic/Logging/Logging>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.workspace-addons.kameleon-qmk-helper")
 
 QmkDBusHelper::QmkDBusHelper(QObject *parent)
     : QObject(parent)
@@ -118,7 +121,7 @@ bool QmkDBusHelper::checkAuthorization(const QString &actionId, const QMap<QStri
 
     switch (result) {
     case Authority::Yes:
-        qCDebug(QMKDBUS) << "Authorization granted for" << actionId;
+        sonicDebug() << "Authorization granted for" << actionId;
         return true;
     case Authority::No:
     case Authority::Challenge:
@@ -142,14 +145,14 @@ bool QmkDBusHelper::discoverAndCheckSupport()
     for (const auto &info : keyboards) {
         ViaDevice device(info.path);
         if (!device.open()) {
-            qCWarning(QMKDBUS) << "Cannot open" << info.path;
+            sonicWarning() << "Cannot open" << info.path;
             continue; // skip unreachable device (more robust than the Rust .expect() panic)
         }
         // Query the device's VIA protocol version so SonicVia uses the correct command encoding
         // (V3 channel scheme vs legacy single-byte scheme). 0 == unreadable; skip the device.
         const quint16 protoVer = ViaProtocol::queryProtocolVersion(device);
         if (protoVer == 0) {
-            qCWarning(QMKDBUS) << "Cannot read protocol version on" << info.path;
+            sonicWarning() << "Cannot read protocol version on" << info.path;
             continue;
         }
         ViaProtocol proto(device, protoVer);
@@ -168,7 +171,7 @@ bool QmkDBusHelper::applyColorToKeyboards(const QColor &color)
 #ifdef HAVE_VIA_SUPPORT
     const auto keyboards = ViaDiscovery::discoverViaKeyboards();
     if (keyboards.isEmpty()) {
-        qCWarning(QMKDBUS) << "No VIA keyboards found";
+        sonicWarning() << "No VIA keyboards found";
         return false;
     }
     // Matches Rust apply_color(): iterate devices; on the FIRST device that cannot be opened or
@@ -178,12 +181,12 @@ bool QmkDBusHelper::applyColorToKeyboards(const QColor &color)
     for (const auto &info : keyboards) {
         ViaDevice device(info.path);
         if (!device.open()) {
-            qCWarning(QMKDBUS) << "Failed to open keyboard:" << info.path;
+            sonicWarning() << "Failed to open keyboard:" << info.path;
             return false;
         }
         const quint16 protoVer = ViaProtocol::queryProtocolVersion(device);
         if (protoVer == 0) {
-            qCWarning(QMKDBUS) << "Cannot read protocol version on" << info.path;
+            sonicWarning() << "Cannot read protocol version on" << info.path;
             return false;
         }
         ViaProtocol proto(device, protoVer);
@@ -191,7 +194,7 @@ bool QmkDBusHelper::applyColorToKeyboards(const QColor &color)
         // RGB Light, sending single-byte hue/saturation (Color value) plus a separate Brightness
         // value. Encoding is selected by the queried protocol version.
         if (!proto.applyColor(color)) {
-            qCWarning(QMKDBUS) << "Failed to apply color on" << info.path;
+            sonicWarning() << "Failed to apply color on" << info.path;
             return false;
         }
     }
@@ -203,6 +206,7 @@ bool QmkDBusHelper::applyColorToKeyboards(const QColor &color)
 
 int main(int argc, char **argv)
 {
+    Sonic::Logging::install();
     QCoreApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("kameleon-qmk-helper"));
     app.setOrganizationDomain(QStringLiteral("kde.org"));
@@ -211,7 +215,7 @@ int main(int argc, char **argv)
 
     QDBusConnection bus = QDBusConnection::systemBus();
     if (!bus.isConnected()) {
-        qCritical() << "Cannot connect to system D-Bus";
+        sonicCritical() << "Cannot connect to system D-Bus";
         return 1;
     }
 
@@ -219,15 +223,15 @@ int main(int argc, char **argv)
                             QStringLiteral("org.kde.kameleon.qmk.helper"),
                             &helper,
                             QDBusConnection::ExportScriptableSlots)) {
-        qCritical() << "Failed to register D-Bus object:" << bus.lastError().message();
+        sonicCritical() << "Failed to register D-Bus object:" << bus.lastError().message();
         return 1;
     }
 
     if (!bus.registerService(QStringLiteral("org.kde.kameleon.qmk.helper"))) {
-        qCritical() << "Failed to register D-Bus service:" << bus.lastError().message();
+        sonicCritical() << "Failed to register D-Bus service:" << bus.lastError().message();
         return 1;
     }
 
-    qCInfo(QMKDBUS) << "kameleon-qmk-helper service started";
+    sonicInfo() << "kameleon-qmk-helper service started";
     return app.exec();
 }

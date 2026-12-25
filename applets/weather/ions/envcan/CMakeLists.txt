@@ -8,16 +8,8 @@ target_sources(envcan PRIVATE
     ion_envcan.h
 )
 
-ecm_qt_declare_logging_category(envcan
-    HEADER envcan_debug.h
-    IDENTIFIER WEATHER::ION::ENVCAN
-    CATEGORY_NAME org.kde.weather.ion.envcan
-    DEFAULT_SEVERITY Info
-    DESCRIPTION "Canadian Weather ion plugin"
-    EXPORT PLASMAWORKSPACE
-)
-
 target_link_libraries(envcan PRIVATE
     plasmaweatherion
     KF6::KIOCore
+    Sonic::Logging
 )

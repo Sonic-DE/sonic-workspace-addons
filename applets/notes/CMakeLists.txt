@@ -23,4 +23,5 @@ target_link_libraries(org.kde.plasma.notes PRIVATE
     KF6::CoreAddons
     KF6::Svg
     KF6::KIOCore
+    Sonic::Logging
 )

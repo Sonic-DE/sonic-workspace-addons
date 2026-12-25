@@ -6,6 +6,7 @@ target_link_libraries(krunner_charrunner
     KF6::I18n
     KF6::ConfigCore
     Qt::Gui
+    Sonic::Logging
 )
 
 kcoreaddons_add_plugin(kcm_krunner_charrunner INSTALL_NAMESPACE "kf6/krunner/kcms")

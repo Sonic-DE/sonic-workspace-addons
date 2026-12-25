@@ -11,7 +11,6 @@
 
 #include "comic.h"
 #include "checknewstrips.h"
-#include "comic_debug.h"
 
 #include <QDir>
 #include <QScreen>
@@ -19,6 +18,8 @@
 
 #include <KLocalizedString>
 #include <kconfiggroup.h>
+
+#include <Sonic/Logging/Log>
 
 #include "comicmodel.h"
 #include "types.h"
@@ -141,7 +142,7 @@ void ComicApplet::slotFoundLastStrip(int index, const QString &identifier, const
 
     KConfigGroup cg = config();
     if (suffix != cg.readEntry(QLatin1String("lastStrip_") + identifier, QString())) {
-        qCDebug(PLASMA_COMIC) << identifier << "has a newer strip.";
+        sonicDebug() << identifier << "has a newer strip.";
         cg.writeEntry(QLatin1String("lastStripVisited_") + identifier, false);
         updateComic(suffix);
     }
@@ -164,8 +165,8 @@ void ComicApplet::updateComic(const QString &identifierSuffix)
         setShowActualSize(mCurrent.showActualSize());
     } else {
         setBusy(false);
-        qCWarning(PLASMA_COMIC) << "Either no identifier was specified or the engine could not be created:"
-                                << "id" << id;
+        sonicWarning() << "Either no identifier was specified or the engine could not be created:"
+                       << "id" << id;
     }
 }
 

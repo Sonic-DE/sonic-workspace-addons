@@ -4,5 +4,5 @@ include(ECMAddTests)
 
 remove_definitions(-DQT_NO_CAST_FROM_ASCII)
 
-ecm_add_test(datetimerunnertest.cpp TEST_NAME datetimerunnertest LINK_LIBRARIES Qt::Test KF6::Runner)
+ecm_add_test(datetimerunnertest.cpp TEST_NAME datetimerunnertest LINK_LIBRARIES Qt::Test KF6::Runner Sonic::Logging)
 krunner_configure_test(datetimerunnertest org.kde.datetime)

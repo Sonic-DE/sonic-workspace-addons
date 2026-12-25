@@ -3,7 +3,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// Loaded into sonicshell, which installs no handler of its own
+// For hosts without a handler of their own; never replaces sonicshell's
 #include <Sonic/Logging/Logging>
 
 SONIC_LOGGING_COMPONENT("org.sonicde.plasma.terminalapplet")

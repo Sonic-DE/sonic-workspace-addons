@@ -6,7 +6,6 @@
  */
 
 #include "comicprovider.h"
-#include "comic_debug.h"
 #include "types.h"
 
 #include <QTimer>
@@ -14,6 +13,8 @@
 
 #include <KIO/MimetypeJob>
 #include <KIO/StoredTransferJob>
+
+#include <Sonic/Logging/Log>
 
 class ComicProvider::Private
 {
@@ -54,7 +55,7 @@ public:
     void slotRedirectionDone(KJob *job)
     {
         if (job->error()) {
-            qCDebug(PLASMA_COMIC) << "Redirection job with id" << job->property("uid").toInt() << "finished with an error.";
+            sonicDebug() << "Redirection job with id" << job->property("uid").toInt() << "finished with an error.";
         }
 
         if (mRedirections.contains(job)) {
@@ -97,7 +98,7 @@ ComicProvider::ComicProvider(QObject *parent, const KPluginMetaData &data, Reque
         int index = d->mRequestedId.indexOf(QLatin1Char(':'));
         d->mRequestedComicName = d->mRequestedId.mid(0, index);
     } else {
-        qCFatal(PLASMA_COMIC) << "Invalid type passed to comic provider";
+        sonicFatal() << "Invalid type passed to comic provider";
     }
 
     d->mTimer->start();
@@ -213,7 +214,7 @@ QString ComicProvider::requestedComicName() const
 
 void ComicProvider::requestPage(const QUrl &url, int id, const MetaInfos &infos)
 {
-    qCDebug(PLASMA_COMIC) << "Requested page" << url << "with id" << id << "and additional metadata" << infos;
+    sonicDebug() << "Requested page" << url << "with id" << id << "and additional metadata" << infos;
     // each request restarts the timer
     d->mTimer->start();
 

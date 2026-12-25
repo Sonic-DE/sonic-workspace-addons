@@ -5,9 +5,8 @@
  */
 
 #include "fifteenimageprovider.h"
-#include "debug_p.h"
 
-#include <QDebug>
+#include <Sonic/Logging/Log>
 
 FifteenImageProvider::FifteenImageProvider()
     : QQuickImageProvider(QQuickImageProvider::Pixmap)
@@ -22,7 +21,7 @@ QPixmap FifteenImageProvider::requestPixmap(const QString &id, QSize *size, cons
     Q_UNUSED(requestedSize); // wanted sizes are actually encoded in the id
 
     // id format is boardSize-imagenumber-pieceWidth-pieceHeight-imagePath
-    qDebug(PLASMA_FIFTEENPUZZLE) << "pixmap requested with id " << id;
+    sonicDebug() << "pixmap requested with id " << id;
 
     // MaxSplit used as the path can contains '-' but is the last argument
     auto maxSplit = [](const QString &toSplit, QLatin1Char separator) {
@@ -47,7 +46,7 @@ QPixmap FifteenImageProvider::requestPixmap(const QString &id, QSize *size, cons
     QString path = idParts.at(4);
     if (path != m_imagePath && !path.isEmpty()) {
         m_imagePath = path;
-        qDebug(PLASMA_FIFTEENPUZZLE) << "loading pixmap from file " << path << m_pixmap.load(path);
+        sonicDebug() << "loading pixmap from file " << path << m_pixmap.load(path);
         update = true;
     }
 
@@ -68,7 +67,7 @@ QPixmap FifteenImageProvider::requestPixmap(const QString &id, QSize *size, cons
         // The applet use 1 based id for pieces
         int number = idParts.at(1).toInt() - 1;
 
-        qDebug(PLASMA_FIFTEENPUZZLE) << "pixmap for piece " << number << " requested";
+        sonicDebug() << "pixmap for piece " << number << " requested";
         if (number >= 0 && number < m_pixmaps.size()) {
             *size = QSize(m_pieceWidth, m_pieceHeight);
             return m_pixmaps.at(number);

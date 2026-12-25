@@ -6,7 +6,6 @@
  */
 
 #include "comicproviderwrapper.h"
-#include "comic_debug.h"
 #include "comicproviderkross.h"
 
 #include <KPackage/Package>
@@ -283,7 +282,7 @@ void ComicProviderWrapper::init()
     const QString path = QStandardPaths::locate(QStandardPaths::GenericDataLocation,
                                                 QLatin1String("plasma/comics/") + mProvider->pluginName() + QLatin1Char('/'),
                                                 QStandardPaths::LocateDirectory);
-    qCDebug(PLASMA_COMIC) << "ComicProviderWrapper::init() package is" << mProvider->pluginName() << " at " << path;
+    sonicDebug() << "ComicProviderWrapper::init() package is" << mProvider->pluginName() << " at " << path;
 
     if (!path.isEmpty()) {
         mPackage = new KPackage::Package(KPackage::PackageLoader::self()->loadPackageStructure(QStringLiteral("Plasma/Comic")));
@@ -521,7 +520,7 @@ void ComicProviderWrapper::setNextIdentifier(const QJSValue &nextIdentifier)
     mNextIdentifier = identifierFromScript(nextIdentifier);
     if (mNextIdentifier == mIdentifier) {
         mNextIdentifier.clear();
-        qCWarning(PLASMA_COMIC) << "Next identifier is the same as the current one, clearing next identifier.";
+        sonicWarning() << "Next identifier is the same as the current one, clearing next identifier.";
     }
 }
 
@@ -535,7 +534,7 @@ void ComicProviderWrapper::setPreviousIdentifier(const QJSValue &previousIdentif
     mPreviousIdentifier = identifierFromScript(previousIdentifier);
     if (mPreviousIdentifier == mIdentifier) {
         mPreviousIdentifier.clear();
-        qCWarning(PLASMA_COMIC) << "Previous identifier is the same as the current one, clearing previous identifier.";
+        sonicWarning() << "Previous identifier is the same as the current one, clearing previous identifier.";
     }
 }
 
@@ -711,16 +710,16 @@ void ComicProviderWrapper::redirected(int id, const QUrl &newUrl)
 
 void ComicProviderWrapper::finished() const
 {
-    qCDebug(PLASMA_COMIC) << QString::fromLatin1("Author").leftJustified(22, QLatin1Char('.')) << comicAuthor();
-    qCDebug(PLASMA_COMIC) << QString::fromLatin1("Website URL").leftJustified(22, QLatin1Char('.')) << mWebsiteUrl;
-    qCDebug(PLASMA_COMIC) << QString::fromLatin1("Shop URL").leftJustified(22, QLatin1Char('.')) << mShopUrl;
-    qCDebug(PLASMA_COMIC) << QString::fromLatin1("Title").leftJustified(22, QLatin1Char('.')) << mTitle;
-    qCDebug(PLASMA_COMIC) << QString::fromLatin1("Additional Text").leftJustified(22, QLatin1Char('.')) << mAdditionalText;
-    qCDebug(PLASMA_COMIC) << QString::fromLatin1("Identifier").leftJustified(22, QLatin1Char('.')) << mIdentifier;
-    qCDebug(PLASMA_COMIC) << QString::fromLatin1("First Identifier").leftJustified(22, QLatin1Char('.')) << mFirstIdentifier;
-    qCDebug(PLASMA_COMIC) << QString::fromLatin1("Last Identifier").leftJustified(22, QLatin1Char('.')) << mLastIdentifier;
-    qCDebug(PLASMA_COMIC) << QString::fromLatin1("Next Identifier").leftJustified(22, QLatin1Char('.')) << mNextIdentifier;
-    qCDebug(PLASMA_COMIC) << QString::fromLatin1("Previous Identifier").leftJustified(22, QLatin1Char('.')) << mPreviousIdentifier;
+    sonicDebug() << QString::fromLatin1("Author").leftJustified(22, QLatin1Char('.')) << comicAuthor();
+    sonicDebug() << QString::fromLatin1("Website URL").leftJustified(22, QLatin1Char('.')) << mWebsiteUrl;
+    sonicDebug() << QString::fromLatin1("Shop URL").leftJustified(22, QLatin1Char('.')) << mShopUrl;
+    sonicDebug() << QString::fromLatin1("Title").leftJustified(22, QLatin1Char('.')) << mTitle;
+    sonicDebug() << QString::fromLatin1("Additional Text").leftJustified(22, QLatin1Char('.')) << mAdditionalText;
+    sonicDebug() << QString::fromLatin1("Identifier").leftJustified(22, QLatin1Char('.')) << mIdentifier;
+    sonicDebug() << QString::fromLatin1("First Identifier").leftJustified(22, QLatin1Char('.')) << mFirstIdentifier;
+    sonicDebug() << QString::fromLatin1("Last Identifier").leftJustified(22, QLatin1Char('.')) << mLastIdentifier;
+    sonicDebug() << QString::fromLatin1("Next Identifier").leftJustified(22, QLatin1Char('.')) << mNextIdentifier;
+    sonicDebug() << QString::fromLatin1("Previous Identifier").leftJustified(22, QLatin1Char('.')) << mPreviousIdentifier;
     Q_EMIT mProvider->finished(mProvider);
 }
 
@@ -763,7 +762,7 @@ QVariant ComicProviderWrapper::callFunction(const QString &name, const QJSValueL
         if (mFuncFound) {
             auto val = m_engine->globalObject().property(name).call(args);
             if (val.isError()) {
-                qCWarning(PLASMA_COMIC) << "Error when calling function" << name << "with arguments" << QVariant::fromValue(args) << val.toString();
+                sonicWarning() << "Error when calling function" << name << "with arguments" << QVariant::fromValue(args) << val.toString();
                 return QVariant();
             } else {
                 return val.toVariant();

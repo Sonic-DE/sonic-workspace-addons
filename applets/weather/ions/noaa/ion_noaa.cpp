@@ -9,7 +9,9 @@
 
 #include "ion_noaa.h"
 
-#include "noaa_debug.h"
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.workspace-addons.weather.noaa")
 
 #include <KIO/TransferJob>
 #include <KLocalizedString>
@@ -45,7 +47,7 @@ NOAAIon::NOAAIon(QObject *parent, const QVariantList &args)
 {
     Q_UNUSED(args);
 
-    qCDebug(WEATHER::ION::NOAA) << "Start initializing";
+    sonicDebug() << "Start initializing";
 
     // Schedule the API calls according to the previous information required
     connect(this, &NOAAIon::observationUpdated, this, &NOAAIon::getForecast);
@@ -53,12 +55,12 @@ NOAAIon::NOAAIon(QObject *parent, const QVariantList &args)
 
     // Get the list of stations for search, location and observation data
     getStationList();
-    qCDebug(WEATHER::ION::NOAA) << "Initialization complete";
+    sonicDebug() << "Initialization complete";
 }
 
 NOAAIon::~NOAAIon()
 {
-    qCDebug(WEATHER::ION::NOAA) << "Deleting";
+    sonicDebug() << "Deleting";
 }
 
 void NOAAIon::findPlaces(std::shared_ptr<QPromise<std::shared_ptr<Locations>>> promise, const QString &searchString)
@@ -66,14 +68,14 @@ void NOAAIon::findPlaces(std::shared_ptr<QPromise<std::shared_ptr<Locations>>> p
     m_locationPromise = promise;
 
     if (m_locationPromise->isCanceled()) {
-        qCDebug(WEATHER::ION::NOAA) << "Locations search cancelled. Return";
+        sonicDebug() << "Locations search cancelled. Return";
         m_locationPromise->finish();
         m_locationPromise.reset();
         return;
     }
 
     if (m_places.isEmpty()) {
-        qCWarning(WEATHER::ION::NOAA) << "Places is empty when fetching locations. Return";
+        sonicWarning() << "Places is empty when fetching locations. Return";
         m_locationPromise->finish();
         m_locationPromise.reset();
         return;
@@ -113,7 +115,7 @@ void NOAAIon::findPlaces(std::shared_ptr<QPromise<std::shared_ptr<Locations>>> p
         }
     }
 
-    qCDebug(WEATHER::ION::NOAA) << "Number of locations added: " << locations->rowCount();
+    sonicDebug() << "Number of locations added: " << locations->rowCount();
 
     m_locationPromise->addResult(locations);
     m_locationPromise->finish();
@@ -124,7 +126,7 @@ KJob *NOAAIon::requestAPIJob(const QUrl &url, Callback onResult)
 {
     KIO::TransferJob *getJob = KIO::get(url, KIO::Reload, KIO::HideProgressInfo);
 
-    qCDebug(WEATHER::ION::NOAA) << "Requesting URL:" << url;
+    sonicDebug() << "Requesting URL:" << url;
 
     auto receivedData = std::make_shared<QByteArray>();
 
@@ -157,13 +159,13 @@ void NOAAIon::getStationList()
     const QString stationsPath = QStandardPaths::locate(QStandardPaths::GenericDataLocation, stationsFileName);
 
     if (stationsPath.isEmpty()) {
-        qCWarning(WEATHER::ION::NOAA) << "Couldn't find file" << stationsFileName << "on the local data path";
+        sonicWarning() << "Couldn't find file" << stationsFileName << "on the local data path";
         return;
     }
 
     QFile stationsFile(stationsPath);
     if (!stationsFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        qCWarning(WEATHER::ION::NOAA) << "Couldn't open stations file:" << stationsPath << stationsFile.errorString();
+        sonicWarning() << "Couldn't open stations file:" << stationsPath << stationsFile.errorString();
         return;
     }
 
@@ -171,7 +173,7 @@ void NOAAIon::getStationList()
     readStationList(reader);
     stationsFile.close();
 
-    qCDebug(WEATHER::ION::NOAA) << "Total stations: " << m_places.count();
+    sonicDebug() << "Total stations: " << m_places.count();
 }
 
 void NOAAIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Forecast>>> promise, const QString &placeInfo)
@@ -179,21 +181,21 @@ void NOAAIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Forecast>>>
     m_forecastPromise = promise;
 
     if (m_forecastPromise->isCanceled()) {
-        qCDebug(WEATHER::ION::NOAA) << "Forecast fetching cancelled. Return";
+        sonicDebug() << "Forecast fetching cancelled. Return";
         m_forecastPromise->finish();
         m_forecastPromise.reset();
         return;
     }
 
     if (placeInfo.isEmpty()) {
-        qCDebug(WEATHER::ION::NOAA) << "PlaceInfo is empty. Return";
+        sonicDebug() << "PlaceInfo is empty. Return";
         m_forecastPromise->finish();
         m_forecastPromise.reset();
         return;
     }
 
     if (m_places.isEmpty()) {
-        qCWarning(WEATHER::ION::NOAA) << "Places is empty when fetching forecast. Return";
+        sonicWarning() << "Places is empty when fetching forecast. Return";
         m_forecastPromise->finish();
         m_forecastPromise.reset();
         return;
@@ -210,7 +212,7 @@ void NOAAIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Forecast>>>
 
     // If this is empty we have no valid data, send out an error and abort.
     if (!m_places.contains(placeInfo)) {
-        qCDebug(WEATHER::ION::NOAA) << "Places not found when fetching forecast. Return";
+        sonicDebug() << "Places not found when fetching forecast. Return";
         m_forecastPromise->finish();
         m_forecastPromise.reset();
         return;
@@ -226,7 +228,7 @@ void NOAAIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Forecast>>>
     data.stationLongitude = station.location.x();
     data.stationLatitude = station.location.y();
 
-    qCDebug(WEATHER::ION::NOAA) << "Established station:" << data.locationName << data.stationID << data.stationLatitude << data.stationLongitude;
+    sonicDebug() << "Established station:" << data.locationName << data.stationID << data.stationLatitude << data.stationLongitude;
 
     getObservation();
     getPointsInfo();
@@ -317,9 +319,9 @@ void NOAAIon::readStationList(QXmlStreamReader &xml)
         }
     }
     if (xml.error()) {
-        qCDebug(WEATHER::ION::NOAA) << "Error reading station list. Return";
+        sonicDebug() << "Error reading station list. Return";
     } else {
-        qCDebug(WEATHER::ION::NOAA) << "Station list read. Total locations: " << m_places.size();
+        sonicDebug() << "Station list read. Total locations: " << m_places.size();
     }
 }
 
@@ -336,7 +338,7 @@ void NOAAIon::readObservation(KJob *job, const QByteArray &data)
 
     // If the points info job ended with error then stop processing to avoid malformed forecast
     if (m_weatherData->isPointsInfoDataError) {
-        qCDebug(WEATHER::ION::NOAA) << "Error reading points info data. Stop reading observation data";
+        sonicDebug() << "Error reading points info data. Stop reading observation data";
         m_forecastPromise->finish();
         m_forecastPromise.reset();
         m_weatherData.reset();
@@ -344,7 +346,7 @@ void NOAAIon::readObservation(KJob *job, const QByteArray &data)
     }
 
     if (m_forecastPromise->isCanceled()) {
-        qCDebug(WEATHER::ION::NOAA) << "Forecast fetching cancelled. Return";
+        sonicDebug() << "Forecast fetching cancelled. Return";
         if (m_jobs.isEmpty()) {
             // if cancelled then don't remove unneeded data until last job is finished because otherwise it
             // can lead to not correct forecast data or even crash.
@@ -356,7 +358,7 @@ void NOAAIon::readObservation(KJob *job, const QByteArray &data)
     }
 
     if (job->error()) {
-        qCWarning(WEATHER::ION::NOAA) << "Error retrieving data" << job->errorText();
+        sonicWarning() << "Error retrieving data" << job->errorText();
         if (m_jobs.isEmpty()) {
             m_forecastPromise->finish();
             m_forecastPromise.reset();
@@ -371,7 +373,7 @@ void NOAAIon::readObservation(KJob *job, const QByteArray &data)
     QJsonDocument doc = QJsonDocument::fromJson(data, &jsonError);
 
     if (doc.isNull()) {
-        qCWarning(WEATHER::ION::NOAA) << "Received invalid JSON data:" << jsonError.errorString();
+        sonicWarning() << "Received invalid JSON data:" << jsonError.errorString();
         if (m_jobs.isEmpty()) {
             m_forecastPromise->finish();
             m_forecastPromise.reset();
@@ -384,7 +386,7 @@ void NOAAIon::readObservation(KJob *job, const QByteArray &data)
 
     const QJsonValue properties = doc[u"properties"_s];
     if (!properties.isObject()) {
-        qCWarning(WEATHER::ION::NOAA) << "Malformed observation report" << doc;
+        sonicWarning() << "Malformed observation report" << doc;
         if (m_jobs.isEmpty()) {
             m_forecastPromise->finish();
             m_forecastPromise.reset();
@@ -415,7 +417,7 @@ void NOAAIon::readObservation(KJob *job, const QByteArray &data)
     observation.heatindex_F = parseQV(properties[u"heatIndex"_s], Fahrenheit);
     observation.windchill_F = parseQV(properties[u"windChill"_s], Fahrenheit);
 
-    qCDebug(WEATHER::ION::NOAA) << "Received observation data:" << observation.timestamp << observation.weather;
+    sonicDebug() << "Received observation data:" << observation.timestamp << observation.weather;
 
     if (m_jobs.isEmpty()) {
         Q_EMIT observationUpdated();
@@ -461,7 +463,7 @@ void NOAAIon::updateWeather()
     const QString conditionI18n = observation.weather.isEmpty() ? i18n("N/A") : i18nc("weather condition", observation.weather.toUtf8().data());
 
     lastObservation.setCurrentConditions(conditionI18n);
-    qCDebug(WEATHER::ION::NOAA) << "i18n condition string: " << qPrintable(conditionI18n);
+    sonicDebug() << "i18n condition string: " << qPrintable(conditionI18n);
 
     const QString weather = observation.weather.toLower();
     ConditionIcons condition = getConditionIcon(weather, !observation.isNight);
@@ -616,7 +618,7 @@ void NOAAIon::updateWeather()
         returnForecast->setWarnings(warnings);
     }
 
-    qCDebug(WEATHER::ION::NOAA) << "Updated weather data for" << m_weatherData->locationName;
+    sonicDebug() << "Updated weather data for" << m_weatherData->locationName;
 
     m_forecastPromise->addResult(returnForecast);
     m_weatherData.reset();
@@ -789,7 +791,7 @@ UnitId NOAAIon::parseUnit(const QString &unitCode) const
     unit.replace(u"uc:"_s, u""_s);
 
     if (!unitsMap.contains(unit)) {
-        qCWarning(WEATHER::ION::NOAA) << "Couldn't parse remote unit" << unitCode;
+        sonicWarning() << "Couldn't parse remote unit" << unitCode;
         return InvalidUnit;
     }
 
@@ -849,7 +851,7 @@ QString NOAAIon::windDirectionFromAngle(float degrees) const
 void NOAAIon::getForecast()
 {
     if (m_weatherData->forecastUrl.isEmpty()) {
-        qCWarning(WEATHER::ION::NOAA) << "Cannot request forecast because the URL is missing";
+        sonicWarning() << "Cannot request forecast because the URL is missing";
         // If the alerts job also ended with error finish the promise and return.
         if (m_weatherData->isAlertsDataError) {
             m_forecastPromise->finish();
@@ -874,7 +876,7 @@ void NOAAIon::readForecast(KJob *job, const QByteArray &data)
     // forecast even without warnings.
 
     if (m_forecastPromise->isCanceled()) {
-        qCDebug(WEATHER::ION::NOAA) << "Forecast fetching cancelled. Return";
+        sonicDebug() << "Forecast fetching cancelled. Return";
         if (m_jobs.isEmpty()) {
             // if cancelled then don't remove unneeded data until last job is finished because otherwise it
             // can lead to not correct forecast data or even crash.
@@ -886,7 +888,7 @@ void NOAAIon::readForecast(KJob *job, const QByteArray &data)
     }
 
     if (job->error()) {
-        qCWarning(WEATHER::ION::NOAA) << "Error retrieving data" << job->errorText();
+        sonicWarning() << "Error retrieving data" << job->errorText();
         if (m_jobs.isEmpty()) {
             m_forecastPromise->finish();
             m_forecastPromise.reset();
@@ -901,7 +903,7 @@ void NOAAIon::readForecast(KJob *job, const QByteArray &data)
     QJsonDocument doc = QJsonDocument::fromJson(data, &jsonError);
 
     if (doc.isNull()) {
-        qCWarning(WEATHER::ION::NOAA) << "Received invalid JSON data:" << jsonError.errorString();
+        sonicWarning() << "Received invalid JSON data:" << jsonError.errorString();
         if (m_jobs.isEmpty()) {
             m_forecastPromise->finish();
             m_forecastPromise.reset();
@@ -914,7 +916,7 @@ void NOAAIon::readForecast(KJob *job, const QByteArray &data)
 
     const QJsonValue properties = doc[u"properties"_s];
     if (!properties.isObject()) {
-        qCWarning(WEATHER::ION::NOAA) << "Malformed forecast report" << doc;
+        sonicWarning() << "Malformed forecast report" << doc;
         if (m_jobs.isEmpty()) {
             m_forecastPromise->finish();
             m_forecastPromise.reset();
@@ -966,8 +968,8 @@ void NOAAIon::readForecast(KJob *job, const QByteArray &data)
         forecasts << forecast;
     }
 
-    qCDebug(WEATHER::ION::NOAA) << "Received forecast data:" << forecasts.count() << "periods."
-                                << "Starts at night:" << (!forecasts.isEmpty() && !forecasts.first().isDayTime);
+    sonicDebug() << "Received forecast data:" << forecasts.count() << "periods."
+                 << "Starts at night:" << (!forecasts.isEmpty() && !forecasts.first().isDayTime);
 
     if (m_jobs.isEmpty()) {
         updateWeather();
@@ -979,7 +981,7 @@ void NOAAIon::getPointsInfo()
     const double lat = m_weatherData->stationLatitude;
     const double lon = m_weatherData->stationLongitude;
     if (qIsNaN(lat) || qIsNaN(lon)) {
-        qCWarning(WEATHER::ION::NOAA) << "Cannot request grid info because the lat/lon coordinates are missing";
+        sonicWarning() << "Cannot request grid info because the lat/lon coordinates are missing";
         m_weatherData->isPointsInfoDataError = true;
         return;
     }
@@ -994,7 +996,7 @@ void NOAAIon::readPointsInfo(KJob *job, const QByteArray &data)
 
     // If the observation job ended with error then stop processing to avoid malformed forecast
     if (m_weatherData->isObservationDataError) {
-        qCDebug(WEATHER::ION::NOAA) << "Error reading observation data. Stop reading points info data";
+        sonicDebug() << "Error reading observation data. Stop reading points info data";
         m_forecastPromise->finish();
         m_forecastPromise.reset();
         m_weatherData.reset();
@@ -1002,7 +1004,7 @@ void NOAAIon::readPointsInfo(KJob *job, const QByteArray &data)
     }
 
     if (m_forecastPromise->isCanceled()) {
-        qCDebug(WEATHER::ION::NOAA) << "Forecast fetching cancelled. Return";
+        sonicDebug() << "Forecast fetching cancelled. Return";
         // if cancelled then don't remove unneeded data until last job is finished because otherwise it
         // can lead to not correct forecast data or even crash.
         if (m_jobs.isEmpty()) {
@@ -1014,7 +1016,7 @@ void NOAAIon::readPointsInfo(KJob *job, const QByteArray &data)
     }
 
     if (job->error()) {
-        qCWarning(WEATHER::ION::NOAA) << "Error retrieving data" << job->errorText();
+        sonicWarning() << "Error retrieving data" << job->errorText();
         if (m_jobs.isEmpty()) {
             m_forecastPromise->finish();
             m_forecastPromise.reset();
@@ -1029,7 +1031,7 @@ void NOAAIon::readPointsInfo(KJob *job, const QByteArray &data)
     QJsonDocument doc = QJsonDocument::fromJson(data, &jsonError);
 
     if (doc.isNull()) {
-        qCWarning(WEATHER::ION::NOAA) << "Received invalid JSON data:" << jsonError.errorString();
+        sonicWarning() << "Received invalid JSON data:" << jsonError.errorString();
         if (m_jobs.isEmpty()) {
             m_forecastPromise->finish();
             m_forecastPromise.reset();
@@ -1042,7 +1044,7 @@ void NOAAIon::readPointsInfo(KJob *job, const QByteArray &data)
 
     const auto properties = doc[u"properties"_s];
     if (!properties.isObject()) {
-        qCWarning(WEATHER::ION::NOAA) << "Malformed points information" << doc;
+        sonicWarning() << "Malformed points information" << doc;
         if (m_jobs.isEmpty()) {
             m_forecastPromise->finish();
             m_forecastPromise.reset();
@@ -1079,7 +1081,7 @@ void NOAAIon::getAlerts()
     // corresponds to the weather station, not necessarily the user location
     const QString &countyID = m_weatherData->countyID;
     if (countyID.isEmpty()) {
-        qCWarning(WEATHER::ION::NOAA) << "Cannot request alerts because the county ID is missing";
+        sonicWarning() << "Cannot request alerts because the county ID is missing";
         m_weatherData->isForecastsDataError = true;
         return;
     }
@@ -1132,7 +1134,7 @@ void NOAAIon::readAlerts(KJob *job, const QByteArray &data)
     m_jobs.remove(job);
 
     if (m_weatherData->isForecastsDataError) {
-        qCDebug(WEATHER::ION::NOAA) << "Error reading points info data. Stop reading observation data";
+        sonicDebug() << "Error reading points info data. Stop reading observation data";
         m_forecastPromise->finish();
         m_forecastPromise.reset();
         m_weatherData.reset();
@@ -1140,7 +1142,7 @@ void NOAAIon::readAlerts(KJob *job, const QByteArray &data)
     }
 
     if (m_forecastPromise->isCanceled()) {
-        qCDebug(WEATHER::ION::NOAA) << "Forecast fetching cancelled. Return";
+        sonicDebug() << "Forecast fetching cancelled. Return";
         if (m_jobs.isEmpty()) {
             // if cancelled then don't remove unneeded data until last job is finished because otherwise it
             // can lead to not correct forecast data or even crash.
@@ -1152,7 +1154,7 @@ void NOAAIon::readAlerts(KJob *job, const QByteArray &data)
     }
 
     if (job->error()) {
-        qCWarning(WEATHER::ION::NOAA) << "Error retrieving data" << job->errorText();
+        sonicWarning() << "Error retrieving data" << job->errorText();
         m_weatherData->isAlertsDataError = true;
         if (m_jobs.isEmpty()) {
             updateWeather();
@@ -1164,7 +1166,7 @@ void NOAAIon::readAlerts(KJob *job, const QByteArray &data)
     QJsonDocument doc = QJsonDocument::fromJson(data, &jsonError);
 
     if (doc.isNull()) {
-        qCWarning(WEATHER::ION::NOAA) << "Received invalid JSON data:" << jsonError.errorString();
+        sonicWarning() << "Received invalid JSON data:" << jsonError.errorString();
         m_weatherData->isAlertsDataError = true;
         if (m_jobs.isEmpty()) {
             updateWeather();
@@ -1175,7 +1177,7 @@ void NOAAIon::readAlerts(KJob *job, const QByteArray &data)
     auto &alerts = m_weatherData->alerts;
 
     const auto features = doc[u"features"_s].toArray();
-    qCDebug(WEATHER::ION::NOAA) << u"Received %1 alert/s"_s.arg(features.count());
+    sonicDebug() << u"Received %1 alert/s"_s.arg(features.count());
 
     for (const auto &alertInfo : features) {
         const auto properties = alertInfo[u"properties"_s];

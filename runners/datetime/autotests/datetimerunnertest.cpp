@@ -11,6 +11,10 @@
 
 #include <qtestcase.h>
 
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.workspace-addons.tests.datetimerunner")
+
 using namespace Qt::StringLiterals;
 using namespace KRunner;
 
@@ -143,7 +147,7 @@ void DateTimeRunnerTest::testConversion()
     });
 
     QVERIFY(!matches.isEmpty());
-    qDebug() << matches.first().text();
+    sonicDebug() << matches.first().text();
     const QString targetText = u"%1: %2"_s.arg(expectedTargetTimezone, expectedTargetTime);
     QVERIFY2(matches.first().text().contains(targetText), qUtf8Printable(targetText));
     const QString sourceText = u"%1: %2"_s.arg(expectedSourceTimezone, expectedSourceTime);

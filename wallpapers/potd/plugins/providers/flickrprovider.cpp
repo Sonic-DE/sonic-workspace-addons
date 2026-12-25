@@ -19,7 +19,7 @@
 #include <KPluginFactory>
 #include <KSharedConfig>
 
-#include "debug.h"
+#include <Sonic/Logging/Log>
 
 using namespace Qt::StringLiterals;
 
@@ -49,7 +49,7 @@ void FlickrProvider::configRequestFinished(KJob *_job)
 {
     KIO::StoredTransferJob *job = static_cast<KIO::StoredTransferJob *>(_job);
     if (job->error()) {
-        qCWarning(WALLPAPERPOTD) << "configRequestFinished error: failed to fetch data";
+        sonicWarning() << "configRequestFinished error: failed to fetch data";
         Q_EMIT error(this);
         return;
     }
@@ -62,7 +62,7 @@ void FlickrProvider::configWriteFinished(KJob *_job)
 {
     KIO::StoredTransferJob *job = static_cast<KIO::StoredTransferJob *>(_job);
     if (job->error()) {
-        qCWarning(WALLPAPERPOTD) << "configWriteFinished error: failed to write data." << job->errorText();
+        sonicWarning() << "configWriteFinished error: failed to write data." << job->errorText();
         Q_EMIT error(this);
     } else {
         loadConfig();
@@ -123,7 +123,7 @@ void FlickrProvider::xmlRequestFinished(KJob *_job)
 {
     KIO::StoredTransferJob *job = static_cast<KIO::StoredTransferJob *>(_job);
     if (job->error()) {
-        qCWarning(WALLPAPERPOTD) << "XML request error:" << job->errorText();
+        sonicWarning() << "XML request error:" << job->errorText();
         Q_EMIT error(this);
         return;
     }
@@ -143,7 +143,7 @@ void FlickrProvider::xmlRequestFinished(KJob *_job)
             if (xml.name() == QLatin1String("rsp")) {
                 /* no pictures available for the specified parameters */
                 if (attributes.value(QLatin1String("stat")) != QLatin1String("ok")) {
-                    qCWarning(WALLPAPERPOTD) << "xmlRequestFinished error: no photos for the query";
+                    sonicWarning() << "xmlRequestFinished error: no photos for the query";
                     Q_EMIT error(this);
                     return;
                 }
@@ -191,7 +191,7 @@ void FlickrProvider::xmlRequestFinished(KJob *_job)
     }
 
     if (xml.error() && xml.error() != QXmlStreamReader::PrematureEndOfDocumentError) {
-        qCWarning(WALLPAPERPOTD) << "XML ERROR at line" << xml.lineNumber() << xml.error();
+        sonicWarning() << "XML ERROR at line" << xml.lineNumber() << xml.error();
     }
 
     if (m_photoList.begin() != m_photoList.end()) {
@@ -215,7 +215,7 @@ void FlickrProvider::xmlRequestFinished(KJob *_job)
         KIO::StoredTransferJob *imageJob = KIO::storedGet(m_remoteUrl, KIO::NoReload, KIO::HideProgressInfo);
         connect(imageJob, &KIO::StoredTransferJob::finished, this, &FlickrProvider::imageRequestFinished);
     } else {
-        qCWarning(WALLPAPERPOTD) << "List is empty in XML file";
+        sonicWarning() << "List is empty in XML file";
         Q_EMIT error(this);
     }
 }
@@ -224,7 +224,7 @@ void FlickrProvider::imageRequestFinished(KJob *_job)
 {
     KIO::StoredTransferJob *job = static_cast<KIO::StoredTransferJob *>(_job);
     if (job->error()) {
-        qCWarning(WALLPAPERPOTD) << "Image request error:" << job->errorText();
+        sonicWarning() << "Image request error:" << job->errorText();
         Q_EMIT error(this);
         return;
     }
@@ -245,7 +245,7 @@ void FlickrProvider::pageRequestFinished(KJob *_job)
 {
     KIO::StoredTransferJob *job = static_cast<KIO::StoredTransferJob *>(_job);
     if (job->error()) {
-        qCWarning(WALLPAPERPOTD) << "No author available";
+        sonicWarning() << "No author available";
         Q_EMIT finished(this, m_image);
         return;
     }

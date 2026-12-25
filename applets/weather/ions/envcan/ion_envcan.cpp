@@ -8,7 +8,9 @@
 
 #include "ion_envcan.h"
 
-#include "envcan_debug.h"
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.workspace-addons.weather.envcan")
 
 #include <KIO/TransferJob>
 #include <KLocalizedString>
@@ -456,7 +458,7 @@ QMap<QString, Ion::ConditionIcons> const &EnvCanadaIon::forecastIcons() const
 
 void EnvCanadaIon::clearForecastData()
 {
-    qCDebug(WEATHER::ION::ENVCAN) << " clear forecast data";
+    sonicDebug() << " clear forecast data";
     m_territoryName.clear();
     m_cityCode.clear();
     m_forecastPromise.reset();
@@ -466,7 +468,7 @@ void EnvCanadaIon::clearForecastData()
 
 void EnvCanadaIon::clearLocationData()
 {
-    qCDebug(WEATHER::ION::ENVCAN) << " clear location data";
+    sonicDebug() << " clear location data";
     m_xmlSetup.reset();
     m_searchString.clear();
     m_locationPromise.reset();
@@ -481,7 +483,7 @@ void EnvCanadaIon::validate(const QString &source)
 
     auto locations = std::make_shared<Locations>();
 
-    qCDebug(WEATHER::ION::ENVCAN) << "start adding locations";
+    sonicDebug() << "start adding locations";
 
     QString sourceNormalized = source.toUpper();
     for (auto it = m_places.constBegin(); it != m_places.constEnd(); ++it) {
@@ -495,7 +497,7 @@ void EnvCanadaIon::validate(const QString &source)
         }
     }
 
-    qCDebug(WEATHER::ION::ENVCAN) << " validated locations. Total locations:" << locations->rowCount() << " .Return";
+    sonicDebug() << " validated locations. Total locations:" << locations->rowCount() << " .Return";
 
     m_locationPromise->addResult(locations);
 }
@@ -514,7 +516,7 @@ void EnvCanadaIon::findPlaces(std::shared_ptr<QPromise<std::shared_ptr<Locations
         m_searchString = searchString;
         // If network is down, we need to spin and wait
         const QUrl url(QStringLiteral("https://dd.weather.gc.ca/today/citypage_weather/siteList.xml"));
-        qCDebug(WEATHER::ION::ENVCAN) << "Fetching station list:" << url;
+        sonicDebug() << "Fetching station list:" << url;
 
         KIO::TransferJob *getJob = KIO::get(url, KIO::NoReload, KIO::HideProgressInfo);
 
@@ -541,7 +543,7 @@ void EnvCanadaIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Foreca
     // place_name|id - Triggers receiving weather of place
     const QList<QString> info = placeInfo.split('|'_L1);
 
-    qCDebug(WEATHER::ION::ENVCAN) << "Start receiving forecast for info " << placeInfo;
+    sonicDebug() << "Start receiving forecast for info " << placeInfo;
 
     // Support the old format for receiving a forecast
     if (info.size() == 3 && info[1] == "weather"_L1 && !m_isLegacy) {
@@ -549,7 +551,7 @@ void EnvCanadaIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Foreca
         if (m_places.isEmpty()) {
             // If network is down, we need to spin and wait
             const QUrl url(QStringLiteral("https://dd.weather.gc.ca/today/citypage_weather/siteList.xml"));
-            qCDebug(WEATHER::ION::ENVCAN) << "Fetching station list:" << url;
+            sonicDebug() << "Fetching station list:" << url;
 
             KIO::TransferJob *getJob = KIO::get(url, KIO::NoReload, KIO::HideProgressInfo);
 
@@ -620,12 +622,12 @@ void EnvCanadaIon::places_slotJobFinished(KJob *job)
         return;
     }
 
-    qCDebug(WEATHER::ION::ENVCAN) << "Location job finished";
+    sonicDebug() << "Location job finished";
 
     if (m_isLegacy) {
         readXMLSetup();
         if (auto it = m_places.constFind(m_legacyPlaceInfo); it != m_places.constEnd()) {
-            qCDebug(WEATHER::ION::ENVCAN) << "Start fetching default forecast";
+            sonicDebug() << "Start fetching default forecast";
             fetchForecast(m_forecastPromise, it->territoryName + u"|"_s + it->cityCode);
             return;
         }
@@ -658,7 +660,7 @@ void EnvCanadaIon::getWeatherData()
 
     info.requests++;
     if (info.requests > 3) {
-        qCWarning(WEATHER::ION::ENVCAN) << "Too many requests to find the weather URL";
+        sonicWarning() << "Too many requests to find the weather URL";
         m_forecastPromise->finish();
         clearForecastData();
         return;
@@ -675,7 +677,7 @@ void EnvCanadaIon::getWeatherData()
     // 2. When we know the hour folder, we check for the weather report files
     if (!info.hours.isEmpty()) {
         if (info.hourIndex == info.hours.count()) {
-            qCWarning(WEATHER::ION::ENVCAN) << "No forecast file found for city code " << info.cityCode << " in available hour directories";
+            sonicWarning() << "No forecast file found for city code " << info.cityCode << " in available hour directories";
             m_forecastPromise->finish();
             clearForecastData();
             return;
@@ -687,7 +689,7 @@ void EnvCanadaIon::getWeatherData()
         url += info.fileName;
     }
 
-    qCDebug(WEATHER::ION::ENVCAN) << "Fetching weather URL:" << url;
+    sonicDebug() << "Fetching weather URL:" << url;
 
     KIO::TransferJob *getJob = KIO::get(QUrl(url), KIO::Reload, KIO::HideProgressInfo);
 
@@ -1802,7 +1804,7 @@ void EnvCanadaIon::updateWeather()
         }
     }
 
-    qCDebug(WEATHER::ION::ENVCAN) << "Forecasts added. Total: " << futureDays->columnCount();
+    sonicDebug() << "Forecasts added. Total: " << futureDays->columnCount();
 
     forecast->setFutureDays(futureDays);
 
@@ -1823,7 +1825,7 @@ void EnvCanadaIon::updateWeather()
 
     m_forecastPromise->addResult(forecast);
 
-    qCDebug(WEATHER::ION::ENVCAN) << "Updated weather for: " << m_territoryName << ", " << m_cityCode;
+    sonicDebug() << "Updated weather for: " << m_territoryName << ", " << m_cityCode;
 }
 
 #include "ion_envcan.moc"

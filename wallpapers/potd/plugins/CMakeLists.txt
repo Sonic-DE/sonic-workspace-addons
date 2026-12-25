@@ -1,15 +1,9 @@
-add_library(plasma_wallpaper_potdplugin_debug STATIC)
+add_library(plasma_wallpaper_potdplugin_debug STATIC sonic_logging_component.cpp)
 set_property(TARGET plasma_wallpaper_potdplugin_debug PROPERTY POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(plasma_wallpaper_potdplugin_debug
+    PUBLIC
     Qt::Core
-)
-ecm_qt_declare_logging_category(plasma_wallpaper_potdplugin_debug
-    HEADER debug.h
-    IDENTIFIER WALLPAPERPOTD
-    CATEGORY_NAME kde.wallpapers.potd
-    DEFAULT_SEVERITY Info
-    DESCRIPTION "Wallpaper plugins"
-    EXPORT KDEPLASMAADDONS
+    Sonic::Logging
 )
 
 ecm_add_qml_module(plasma_wallpaper_potdplugin

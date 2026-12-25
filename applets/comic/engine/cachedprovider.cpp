@@ -6,9 +6,7 @@
  */
 
 #include "cachedprovider.h"
-#include "comic_debug.h"
 
-#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QImage>
@@ -16,6 +14,8 @@
 #include <QStandardPaths>
 #include <QTimer>
 #include <QUrl>
+
+#include <Sonic/Logging/Log>
 
 const int CachedProvider::CACHE_DEFAULT = 20;
 
@@ -169,11 +169,11 @@ bool CachedProvider::storeInCache(const QString &identifier, const QImage &comic
     const int limit = CachedProvider::maxComicLimit();
     // limit is on
     if (limit > 0) {
-        qCDebug(PLASMA_COMIC) << QLatin1String("MaxComicLimit on.");
+        sonicDebug() << QLatin1String("MaxComicLimit on.");
         int comicsToRemove = comics.count() - limit;
         QStringList::iterator it = comics.begin();
         while (comicsToRemove > 0 && it != comics.end()) {
-            qCDebug(PLASMA_COMIC) << QLatin1String("Remove file") << (dirPath + (*it));
+            sonicDebug() << QLatin1String("Remove file") << (dirPath + (*it));
             QFile::remove(dirPath + (*it));
             QFile::remove(dirPath + (*it) + QLatin1String(".conf"));
             it = comics.erase(it);
@@ -224,7 +224,7 @@ int CachedProvider::maxComicLimit()
 void CachedProvider::setMaxComicLimit(int limit)
 {
     if (limit < 0) {
-        qCDebug(PLASMA_COMIC) << "Wrong limit, setting to default.";
+        sonicDebug() << "Wrong limit, setting to default.";
         limit = CACHE_DEFAULT;
     }
     QSettings settings(identifierToPath(QLatin1String("comic_settings.conf")), QSettings::IniFormat);

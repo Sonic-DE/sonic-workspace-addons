@@ -15,7 +15,7 @@
 #include <KPluginFactory>
 
 #include "cachedprovider.h"
-#include "debug.h"
+#include <Sonic/Logging/Log>
 
 using namespace std::chrono_literals;
 
@@ -74,7 +74,7 @@ void PotdClient::updateSource(bool refresh)
     // Use cache even if it's outdated when using metered connection
     const bool ignoreAge = m_doesUpdateOverMeteredConnection == 0 && isUsingMeteredConnection();
     if ((!refresh || ignoreAge /* Allow force refresh only when no cached image is available */) && CachedProvider::isCached(m_identifier, m_args, ignoreAge)) {
-        qCDebug(WALLPAPERPOTD) << "A local cache is available for" << m_identifier << "with arguments" << m_args;
+        sonicDebug() << "A local cache is available for" << m_identifier << "with arguments" << m_args;
 
         CachedProvider *provider = new CachedProvider(m_identifier, m_args, this);
         connect(provider, &PotdProvider::finished, this, &PotdClient::slotFinished);
@@ -89,11 +89,11 @@ void PotdClient::updateSource(bool refresh)
     const auto pluginResult = KPluginFactory::instantiatePlugin<PotdProvider>(m_metadata, this, m_args);
 
     if (pluginResult) {
-        qCDebug(WALLPAPERPOTD) << "Downloading wallpaper from" << m_identifier << m_args;
+        sonicDebug() << "Downloading wallpaper from" << m_identifier << m_args;
         connect(pluginResult.plugin, &PotdProvider::finished, this, &PotdClient::slotFinished);
         connect(pluginResult.plugin, &PotdProvider::error, this, &PotdClient::slotError);
     } else {
-        qCWarning(WALLPAPERPOTD) << "Error loading PoTD plugin:" << pluginResult.errorString;
+        sonicWarning() << "Error loading PoTD plugin:" << pluginResult.errorString;
     }
 }
 
@@ -139,8 +139,8 @@ void PotdClient::slotFinished(PotdProvider *provider, const QImage &image)
 
 void PotdClient::slotError(PotdProvider *provider)
 {
-    qCWarning(WALLPAPERPOTD) << m_identifier << "with arguments" << m_args
-                             << "failed to fetch the remote wallpaper. Please check your Internet connection or system date.";
+    sonicWarning() << m_identifier << "with arguments" << m_args
+                   << "failed to fetch the remote wallpaper. Please check your Internet connection or system date.";
     provider->deleteLater();
     setLoading(false);
     Q_EMIT done(this, false);
@@ -225,7 +225,7 @@ PotdEngine::PotdEngine(QObject *parent)
     int interval = QDateTime::currentDateTime().msecsTo(QDate::currentDate().addDays(1).startOfDay()) + 60000;
     m_checkDatesTimer.setInterval(interval);
     m_checkDatesTimer.start();
-    qCDebug(WALLPAPERPOTD) << "Time to next update (h):" << m_checkDatesTimer.interval() / 1000.0 / 60.0 / 60.0;
+    sonicDebug() << "Time to next update (h):" << m_checkDatesTimer.interval() / 1000.0 / 60.0 / 60.0;
 
     // Sleep checker
     QDBusConnection::systemBus().connect(QStringLiteral("org.freedesktop.login1"),
@@ -249,7 +249,7 @@ PotdClient *PotdEngine::registerClient(const QString &identifier, const QVariant
             return nullptr;
         }
 
-        qCDebug(WALLPAPERPOTD) << identifier << "is registered with arguments" << args;
+        sonicDebug() << identifier << "is registered with arguments" << args;
         auto client = new PotdClient(pluginIt->second, args, this);
         m_clientMap.emplace(identifier, ClientPair{client, 1});
 
@@ -260,7 +260,7 @@ PotdClient *PotdEngine::registerClient(const QString &identifier, const QVariant
         // find exact match
         if (pr.first->second.client->m_args == args) {
             pr.first->second.instanceCount++;
-            qCDebug(WALLPAPERPOTD) << identifier << "is registered with arguments" << args << "Total client(s):" << pr.first->second.instanceCount;
+            sonicDebug() << identifier << "is registered with arguments" << args << "Total client(s):" << pr.first->second.instanceCount;
             return pr.first->second.client;
         }
 
@@ -278,11 +278,11 @@ void PotdEngine::unregisterClient(const QString &identifier, const QVariantList 
         // find exact match
         if (beginIt->second.client->m_args == args) {
             beginIt->second.instanceCount--;
-            qCDebug(WALLPAPERPOTD) << identifier << "with arguments" << args << "is unregistered. Remaining client(s):" << beginIt->second.instanceCount;
+            sonicDebug() << identifier << "with arguments" << args << "is unregistered. Remaining client(s):" << beginIt->second.instanceCount;
             if (!beginIt->second.instanceCount) {
                 delete beginIt->second.client;
                 m_clientMap.erase(beginIt);
-                qCDebug(WALLPAPERPOTD) << identifier << "with arguments" << args << "is freed.";
+                sonicDebug() << identifier << "with arguments" << args << "is freed.";
                 break;
             }
         }
@@ -294,7 +294,7 @@ void PotdEngine::unregisterClient(const QString &identifier, const QVariantList 
 void PotdEngine::updateSource(bool refresh)
 {
     if (!isNetworkConnected()) {
-        qCDebug(WALLPAPERPOTD) << "Network is not connected, so the backend will not update wallpapers.";
+        sonicDebug() << "Network is not connected, so the backend will not update wallpapers.";
         return;
     }
 
@@ -307,7 +307,7 @@ void PotdEngine::updateSource(bool refresh)
 
         connect(clientPair.client, &PotdClient::done, this, &PotdEngine::slotDone);
         m_updateCount++;
-        qCDebug(WALLPAPERPOTD) << clientPair.client->m_metadata.value(u"X-KDE-PlasmaPoTDProvider-Identifier") << "starts updating wallpaper.";
+        sonicDebug() << clientPair.client->m_metadata.value(u"X-KDE-PlasmaPoTDProvider-Identifier") << "starts updating wallpaper.";
         clientPair.client->updateSource(refresh);
     }
 }
@@ -321,8 +321,8 @@ void PotdEngine::slotDone(PotdClient *client, bool success)
 {
     disconnect(client, &PotdClient::done, this, &PotdEngine::slotDone);
 
-    qCDebug(WALLPAPERPOTD) << client->m_identifier << "with arguments" << client->m_args << (success ? "finished" : "failed")
-                           << "updating the wallpaper. Remaining clients:" << m_updateCount - 1;
+    sonicDebug() << client->m_identifier << "with arguments" << client->m_args << (success ? "finished" : "failed")
+                 << "updating the wallpaper. Remaining clients:" << m_updateCount - 1;
 
     if (!success) {
         m_lastUpdateSuccess = false;
@@ -336,7 +336,7 @@ void PotdEngine::slotDone(PotdClient *client, bool success)
             m_checkDatesTimer.setInterval(10min);
         }
         m_checkDatesTimer.start();
-        qCDebug(WALLPAPERPOTD) << "Time to next update (h):" << m_checkDatesTimer.interval() / 1000.0 / 60.0 / 60.0;
+        sonicDebug() << "Time to next update (h):" << m_checkDatesTimer.interval() / 1000.0 / 60.0 / 60.0;
     }
 }
 
@@ -354,7 +354,7 @@ void PotdEngine::slotPrepareForSleep(bool sleep)
 void PotdEngine::slotReachabilityChanged(QNetworkInformation::Reachability newReachability)
 {
     if (newReachability == QNetworkInformation::Reachability::Online) {
-        qCDebug(WALLPAPERPOTD) << "Network is connected.";
+        sonicDebug() << "Network is connected.";
         updateSource(false);
     }
 }

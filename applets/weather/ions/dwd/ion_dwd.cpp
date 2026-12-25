@@ -17,7 +17,9 @@
 
 #include "ion_dwd.h"
 
-#include "dwd_debug.h"
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.workspace-addons.weather.dwd")
 
 #include <KIO/TransferJob>
 #include <KLocalizedString>
@@ -109,7 +111,7 @@ KJob *DWDIon::requestAPIJob(const QUrl &url, QByteArray &result)
     KIO::TransferJob *getJob = KIO::get(url, KIO::Reload, KIO::HideProgressInfo);
     getJob->addMetaData(u"cookies"_s, u"none"_s);
 
-    qCDebug(WEATHER::ION::DWD) << "Requesting URL:" << url;
+    sonicDebug() << "Requesting URL:" << url;
 
     connect(getJob, &KIO::TransferJob::data, this, [&result](KIO::Job *job, const QByteArray &data) {
         Q_UNUSED(job);
@@ -146,7 +148,7 @@ void DWDIon::findPlaces(std::shared_ptr<QPromise<std::shared_ptr<Locations>>> pr
     m_locationPromise->start();
 
     if (m_locationPromise->isCanceled()) {
-        qCDebug(WEATHER::ION::DWD) << "Location promise canceled. Return";
+        sonicDebug() << "Location promise canceled. Return";
         m_locationPromise->finish();
         clearLocationData();
         return;
@@ -156,12 +158,12 @@ void DWDIon::findPlaces(std::shared_ptr<QPromise<std::shared_ptr<Locations>>> pr
 
     // Checks if the stations have already been loaded, always contains the currently active one
     if (!m_place.isEmpty()) {
-        qCDebug(WEATHER::ION::DWD) << "place list is not empty. Search in it";
+        sonicDebug() << "place list is not empty. Search in it";
         searchInStationList(m_searchString);
         m_locationPromise->finish();
         clearLocationData();
     } else {
-        qCDebug(WEATHER::ION::DWD) << "place list is not empty. Update it first";
+        sonicDebug() << "place list is not empty. Update it first";
         const auto getJob = requestAPIJob(QUrl(CATALOGUE_URL), m_locationsData);
         connect(getJob, &KJob::result, this, &DWDIon::places_slotJobFinished);
     }
@@ -170,7 +172,7 @@ void DWDIon::findPlaces(std::shared_ptr<QPromise<std::shared_ptr<Locations>>> pr
 void DWDIon::places_slotJobFinished(KJob *job)
 {
     if (job->error()) {
-        qCWarning(WEATHER::ION::DWD) << "error during setup" << job->errorText();
+        sonicWarning() << "error during setup" << job->errorText();
         return;
     }
 
@@ -239,7 +241,7 @@ void DWDIon::measure_slotJobFinished(KJob *job)
     }
 
     if (job->error() || m_measurementData.isEmpty()) {
-        qCWarning(WEATHER::ION::DWD) << "no measurements received" << job->errorText();
+        sonicWarning() << "no measurements received" << job->errorText();
     } else {
         QJsonDocument doc = QJsonDocument::fromJson(m_measurementData);
         parseMeasureData(doc);
@@ -264,7 +266,7 @@ void DWDIon::forecast_slotJobFinished(KJob *job)
     }
 
     if (job->error() || m_forecastData.isEmpty()) {
-        qCWarning(WEATHER::ION::DWD) << "error during forecast" << job->errorText();
+        sonicWarning() << "error during forecast" << job->errorText();
     } else {
         QJsonDocument doc = QJsonDocument::fromJson(m_forecastData);
         parseForecastData(doc);
@@ -301,7 +303,7 @@ void DWDIon::parseStationData(const QByteArray &data)
     }
 
     if (!fields.contains(u"id"_s) || !fields.contains(u"name"_s)) {
-        qCWarning(WEATHER::ION::DWD) << "Error parsing station list. Cannot recognize header";
+        sonicWarning() << "Error parsing station list. Cannot recognize header";
         return;
     }
 
@@ -325,7 +327,7 @@ void DWDIon::parseStationData(const QByteArray &data)
         const QString name = extractField(line, u"name"_s).toString();
         m_place.insert(camelCaseString(name), id);
     }
-    qCDebug(WEATHER::ION::DWD) << "Number of parsed stations: " << m_place.size();
+    sonicDebug() << "Number of parsed stations: " << m_place.size();
 }
 
 void DWDIon::searchInStationList(const QString &searchText)
@@ -337,7 +339,7 @@ void DWDIon::searchInStationList(const QString &searchText)
         .replace(u"ü"_s, u"ue"_s)
         .replace(u"ß"_s, u"ss"_s);
 
-    qCDebug(WEATHER::ION::DWD) << "Searching in station list:" << flatSearchText;
+    sonicDebug() << "Searching in station list:" << flatSearchText;
 
     for (const auto [name, id] : m_place.asKeyValueRange()) {
         if (name.contains(flatSearchText, Qt::CaseInsensitive)) {
@@ -352,7 +354,7 @@ void DWDIon::parseForecastData(const QJsonDocument &doc)
 {
     QVariantMap weatherMap = doc.object().toVariantMap();
     if (weatherMap.isEmpty()) {
-        qCDebug(WEATHER::ION::DWD) << "Forecast data is empty";
+        sonicDebug() << "Forecast data is empty";
         return;
     }
     weatherMap = weatherMap.first().toMap(); // Mind the .first(). It needs guarding against isEmpty.
@@ -453,11 +455,11 @@ void DWDIon::parseMeasureData(const QJsonDocument &doc)
 void DWDIon::validate()
 {
     if (m_locations.isEmpty()) {
-        qCDebug(WEATHER::ION::DWD) << "No locations found";
+        sonicDebug() << "No locations found";
         return;
     }
 
-    qCDebug(WEATHER::ION::DWD) << "Validating locations. Total: " << m_locations.size();
+    sonicDebug() << "Validating locations. Total: " << m_locations.size();
 
     auto locations = std::make_shared<Locations>();
 
@@ -477,7 +479,7 @@ void DWDIon::validate()
 
 void DWDIon::updateWeather()
 {
-    qCDebug(WEATHER::ION::DWD) << "Updating weather";
+    sonicDebug() << "Updating weather";
 
     auto forecast = std::make_shared<Forecast>();
 
@@ -581,7 +583,7 @@ void DWDIon::updateWeather()
             futureDays->addDay(futureDay);
             ++days;
         }
-        qCDebug(WEATHER::ION::DWD) << "Total forecast days: " << days;
+        sonicDebug() << "Total forecast days: " << days;
 
         forecast->setFutureDays(futureDays);
     }
@@ -597,7 +599,7 @@ void DWDIon::updateWeather()
         forecast->setWarnings(warnings);
     }
 
-    qCDebug(WEATHER::ION::DWD) << "Forecast received. Return";
+    sonicDebug() << "Forecast received. Return";
 
     m_forecastPromise->addResult(forecast);
     m_forecastPromise->finish();

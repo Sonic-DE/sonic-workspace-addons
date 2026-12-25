@@ -5,26 +5,19 @@ add_library(plasma_engine_comic STATIC)
 
 set_property(TARGET plasma_engine_comic PROPERTY POSITION_INDEPENDENT_CODE ON)
 
-ecm_qt_declare_logging_category(plasma_engine_comic
-    HEADER comic_debug.h
-    IDENTIFIER PLASMA_COMIC
-    CATEGORY_NAME org.kde.plasma.comic
-    OLD_CATEGORY_NAMES ork.kde.plasma.comic
-    DESCRIPTION "Plasma Comic Engine"
-    EXPORT KDEPLASMAADDONS
-)
-
 target_sources(plasma_engine_comic PRIVATE
     comicprovider.cpp
     cachedprovider.cpp
     comic.cpp
     comicproviderkross.cpp
     comicproviderwrapper.cpp
+    sonic_logging_component.cpp
 )
 target_link_libraries(plasma_engine_comic
     PUBLIC
     Qt6::Gui
     KF6::CoreAddons
+    Sonic::Logging
     PRIVATE
     Qt::Qml
     KF6::Package

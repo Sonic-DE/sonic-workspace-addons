@@ -5,10 +5,8 @@
  */
 
 #include "mediaframe.h"
-#include "debug_p.h"
 
 #include <QCryptographicHash>
-#include <QDebug>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -21,6 +19,10 @@
 
 #include <KIO/StoredTransferJob>
 
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.workspace-addons.mediaframe")
+
 MediaFrame::MediaFrame(QObject *parent)
     : QObject(parent)
 {
@@ -30,8 +32,8 @@ MediaFrame::MediaFrame(QObject *parent)
         const auto mimeType = mimeDb.mimeTypeForName(QLatin1String(imageMimeTypeName));
         m_filters << mimeType.globPatterns();
     }
-    qCDebug(PLASMA_MEDIAFRAME) << "Added" << m_filters.count() << "filters";
-    // qDebug() << m_filters;
+    sonicDebug() << "Added" << m_filters.count() << "filters";
+    // sonicDebug() << m_filters;
 
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &MediaFrame::slotItemChanged);
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, &MediaFrame::slotItemChanged);
@@ -61,7 +63,7 @@ int MediaFrame::random(int min, int max)
 {
     const auto &[realMin, realMax] = std::minmax(min, max);
 
-    // qDebug() << "random" << min << "<->" << max << "=" << ((qrand()%(max-min+1))+min);
+    // sonicDebug() << "random" << min << "<->" << max << "=" << ((qrand()%(max-min+1))+min);
     return QRandomGenerator::global()->bounded(realMin, realMax);
 }
 
@@ -99,13 +101,13 @@ void MediaFrame::add(const QString &path)
 void MediaFrame::add(const QString &path, AddOption option)
 {
     if (isAdded(path)) {
-        qCWarning(PLASMA_MEDIAFRAME) << "Path" << path << "already added";
+        sonicWarning() << "Path" << path << "already added";
         return;
     }
 
     QUrl url = QUrl(path);
     QString localPath = url.toString(QUrl::PreferLocalFile);
-    // qDebug() << "Local path" << localPath << "Path" << path;
+    // sonicDebug() << "Local path" << localPath << "Path" << path;
 
     QStringList paths;
     QString filePath;
@@ -124,17 +126,17 @@ void MediaFrame::add(const QString &path, AddOption option)
                 filePath = QUrl::fromLocalFile(dirIterator.filePath()).toString();
                 paths.append(filePath);
                 m_allFiles.append(filePath);
-                // qCDebug(PLASMA_MEDIAFRAME) << "Appended" << filePath;
+                // sonicDebug() << "Appended" << filePath;
                 Q_EMIT countChanged();
             }
             if (paths.count() > 0) {
                 m_pathMap.insert(path, paths);
-                qCDebug(PLASMA_MEDIAFRAME) << "Added" << paths.count() << "files from" << path;
+                sonicDebug() << "Added" << paths.count() << "files from" << path;
             } else {
-                qCWarning(PLASMA_MEDIAFRAME) << "No images found in directory" << path;
+                sonicWarning() << "No images found in directory" << path;
             }
         } else {
-            qCWarning(PLASMA_MEDIAFRAME) << "Not adding empty directory" << path;
+            sonicWarning() << "Not adding empty directory" << path;
         }
 
         // the pictures have to be sorted before adding them to the list,
@@ -145,17 +147,17 @@ void MediaFrame::add(const QString &path, AddOption option)
         paths.append(path);
         m_pathMap.insert(path, paths);
         m_allFiles.append(path);
-        qCDebug(PLASMA_MEDIAFRAME) << "Added" << paths.count() << "files from" << path;
+        sonicDebug() << "Added" << paths.count() << "files from" << path;
         Q_EMIT countChanged();
     } else {
         if (url.isValid() && !url.isLocalFile()) {
-            qCDebug(PLASMA_MEDIAFRAME) << "Adding" << url.toString() << "as remote file";
+            sonicDebug() << "Adding" << url.toString() << "as remote file";
             paths.append(path);
             m_pathMap.insert(path, paths);
             m_allFiles.append(path);
             Q_EMIT countChanged();
         } else {
-            qCWarning(PLASMA_MEDIAFRAME) << "Path" << path << "is not a valid file url or directory";
+            sonicWarning() << "Path" << path << "is not a valid file url or directory";
         }
     }
 }
@@ -173,17 +175,17 @@ void MediaFrame::watch(const QString &path)
     QString localPath = url.toString(QUrl::PreferLocalFile);
     if (isFile(localPath)) {
         if (!m_watchFile.isEmpty()) {
-            // qDebug() << "Removing" << m_watchFile << "from watch list";
+            // sonicDebug() << "Removing" << m_watchFile << "from watch list";
             m_watcher.removePath(m_watchFile);
         } else {
-            qCDebug(PLASMA_MEDIAFRAME) << "Nothing in watch list";
+            sonicDebug() << "Nothing in watch list";
         }
 
-        // qDebug() << "watching" << localPath << "for changes";
+        // sonicDebug() << "watching" << localPath << "for changes";
         m_watcher.addPath(localPath);
         m_watchFile = localPath;
     } else {
-        qCWarning(PLASMA_MEDIAFRAME) << "Can't watch remote file" << path << "for changes";
+        sonicWarning() << "Can't watch remote file" << path << "for changes";
     }
 }
 
@@ -206,7 +208,7 @@ void MediaFrame::get(QJSValue successCallback, QJSValue errorCallback)
 
     if (size == 0) {
         errorMessage = QStringLiteral("No files available");
-        qCWarning(PLASMA_MEDIAFRAME) << errorMessage;
+        sonicWarning() << errorMessage;
 
         args << QJSValue(errorMessage);
         errorCallback.call(args);
@@ -227,12 +229,12 @@ void MediaFrame::get(QJSValue successCallback, QJSValue errorCallback)
         if (m_current == -1) {
             m_current = 0;
         } else if (++m_current >= size) {
-            qCDebug(PLASMA_MEDIAFRAME) << "Resetting next count from" << m_current << "due to queue size" << size;
+            sonicDebug() << "Resetting next count from" << m_current << "due to queue size" << size;
             m_current = 0;
         }
     }
 
-    qCDebug(PLASMA_MEDIAFRAME) << "Selected image #" << m_current;
+    sonicDebug() << "Selected image #" << m_current;
 
     const QString path{m_allFiles.at(m_current)};
 
@@ -244,7 +246,7 @@ void MediaFrame::get(QJSValue successCallback, QJSValue errorCallback)
 
             if (isFile(cachedFile)) {
                 // File has been cached
-                qCDebug(PLASMA_MEDIAFRAME) << path << "is cached as" << cachedFile;
+                sonicDebug() << path << "is cached as" << cachedFile;
 
                 if (successCallback.isCallable()) {
                     args << QJSValue(QUrl::fromLocalFile(cachedFile).toString());
@@ -257,7 +259,7 @@ void MediaFrame::get(QJSValue successCallback, QJSValue errorCallback)
             m_errorCallback = errorCallback;
             m_filename = cachedFile;
 
-            qCDebug(PLASMA_MEDIAFRAME) << path << "doesn't exist locally, trying remote.";
+            sonicDebug() << path << "doesn't exist locally, trying remote.";
 
             KIO::StoredTransferJob *job = KIO::storedGet(url, KIO::NoReload, KIO::HideProgressInfo);
             connect(job, &KJob::finished, this, &MediaFrame::slotFinished);
@@ -271,7 +273,7 @@ void MediaFrame::get(QJSValue successCallback, QJSValue errorCallback)
         }
     } else {
         errorMessage = path + QLatin1String(" is not a valid URL");
-        qCCritical(PLASMA_MEDIAFRAME) << errorMessage;
+        sonicCritical() << errorMessage;
 
         if (errorCallback.isCallable()) {
             args << QJSValue(errorMessage);
@@ -347,7 +349,7 @@ void MediaFrame::slotFinished(KJob *job)
 
     if (job->error()) {
         errorMessage = QLatin1String("Error loading image: ") + job->errorString();
-        qCCritical(PLASMA_MEDIAFRAME) << errorMessage;
+        sonicCritical() << errorMessage;
 
         if (m_errorCallback.isCallable()) {
             args << QJSValue(errorMessage);
@@ -358,12 +360,12 @@ void MediaFrame::slotFinished(KJob *job)
 
         // TODO make proper caching calls
         QString path = m_filename;
-        qCDebug(PLASMA_MEDIAFRAME) << "Saving download to" << path;
+        sonicDebug() << "Saving download to" << path;
 
         image.loadFromData(transferJob->data());
         image.save(path);
 
-        qCDebug(PLASMA_MEDIAFRAME) << "Saved to" << path;
+        sonicDebug() << "Saved to" << path;
 
         if (m_successCallback.isCallable()) {
             args << QJSValue(QUrl::fromLocalFile(path).toString());
@@ -372,7 +374,7 @@ void MediaFrame::slotFinished(KJob *job)
     } else {
         errorMessage = QStringLiteral("Unknown error occurred");
 
-        qCCritical(PLASMA_MEDIAFRAME) << errorMessage;
+        sonicCritical() << errorMessage;
 
         if (m_errorCallback.isCallable()) {
             args << QJSValue(errorMessage);

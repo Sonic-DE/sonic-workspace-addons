@@ -6,8 +6,6 @@
 
 #include "locationsdata.h"
 
-#include "weathercontroller_debug.h"
-
 LocationsData::LocationsData(const QString &provider)
     : m_provider(provider)
 {

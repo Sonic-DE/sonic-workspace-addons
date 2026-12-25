@@ -3,7 +3,7 @@ target_sources(fifteenpuzzleplugin PRIVATE
     plugin/fifteenimageprovider.cpp
     plugin/fifteenpuzzleplugin.cpp
 )
-target_link_libraries(fifteenpuzzleplugin PRIVATE Qt::Quick Qt::Qml)
+target_link_libraries(fifteenpuzzleplugin PRIVATE Qt::Quick Qt::Qml Sonic::Logging)
 ecm_finalize_qml_module(fifteenpuzzleplugin)
 
 plasma_add_applet(org.kde.plasma.fifteenpuzzle
@@ -17,13 +17,4 @@ plasma_add_applet(org.kde.plasma.fifteenpuzzle
         qml/blanksquare.svg
         main.xml
     GENERATE_APPLET_CLASS
-)
-
-ecm_qt_declare_logging_category(fifteenpuzzleplugin
-    HEADER debug_p.h
-    IDENTIFIER "PLASMA_FIFTEENPUZZLE"
-    CATEGORY_NAME org.kde.plasma.fifteenpuzzle
-    DESCRIPTION "Plasma Fifteen Puzzle"
-    DEFAULT_SEVERITY Warning
-    EXPORT "PLASMA_FIFTEENPUZZLE"
 )

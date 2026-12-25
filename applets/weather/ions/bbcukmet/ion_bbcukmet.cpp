@@ -9,7 +9,9 @@
 
 #include "ion_bbcukmet.h"
 
-#include "bbcukmet_debug.h"
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.workspace-addons.weather.bbcukmet")
 
 #include <KIO/TransferJob>
 #include <KLocalizedString>
@@ -239,7 +241,7 @@ void UKMETIon::fetchForecast(std::shared_ptr<QPromise<std::shared_ptr<Forecast>>
         return;
     }
 
-    qCDebug(WEATHER::ION::BBCUKMET) << "Update request for placeInfo: " << placeInfo;
+    sonicDebug() << "Update request for placeInfo: " << placeInfo;
 
     // place_name|id - Triggers receiving weather of place
     const QList<QString> info = placeInfo.split('|'_L1);
@@ -286,7 +288,7 @@ KJob *UKMETIon::requestAPIJob(const QUrl &url, QByteArray &result)
     KIO::TransferJob *getJob = KIO::get(url, KIO::Reload, KIO::HideProgressInfo);
     getJob->addMetaData(u"cookies"_s, u"none"_s);
 
-    qCDebug(WEATHER::ION::BBCUKMET) << "Requesting URL:" << url;
+    sonicDebug() << "Requesting URL:" << url;
 
     connect(getJob, &KIO::TransferJob::data, this, [&result](KIO::Job *job, const QByteArray &data) {
         Q_UNUSED(job);
@@ -306,12 +308,12 @@ int UKMETIon::secondsToRetry()
     m_retryAttempts++;
 
     if (m_retryAttempts > MAX_RETRY_ATTEMPS) {
-        qCWarning(WEATHER::ION::BBCUKMET) << "Couldn't get a valid response after" << MAX_RETRY_ATTEMPS << "attempts";
+        sonicWarning() << "Couldn't get a valid response after" << MAX_RETRY_ATTEMPS << "attempts";
         return -1;
     }
 
     const int delay_sec = 2 << m_retryAttempts; // exponential increase, starting at 4 seconds
-    qCDebug(WEATHER::ION::BBCUKMET) << "Retry in" << delay_sec << "seconds";
+    sonicDebug() << "Retry in" << delay_sec << "seconds";
 
     return delay_sec;
 }
@@ -372,7 +374,7 @@ void UKMETIon::readSearchData(const QByteArray &json)
         }
 
         if (placeType == "region"_L1) {
-            qCDebug(WEATHER::ION::BBCUKMET) << "Filtering out region:" << name << id;
+            sonicDebug() << "Filtering out region:" << name << id;
             continue;
         }
 
@@ -398,8 +400,7 @@ void UKMETIon::readSearchData(const QByteArray &json)
         m_locations.append(sourceKey);
     }
 
-    qCDebug(WEATHER::ION::BBCUKMET) << "Search results:" << results.count() << "Total unique locations:" << m_locations.count()
-                                    << "Pending calls:" << m_pendingSearchCount;
+    sonicDebug() << "Search results:" << results.count() << "Total unique locations:" << m_locations.count() << "Pending calls:" << m_pendingSearchCount;
 }
 
 void UKMETIon::places_slotJobFinished(KJob *job)
@@ -462,11 +463,11 @@ void UKMETIon::observation_slotJobFinished(KJob *job)
     const auto doc = QJsonDocument::fromJson(m_forecastData, &jsonError);
 
     if (doc.isNull()) {
-        qCWarning(WEATHER::ION::BBCUKMET) << "Received invalid data:" << jsonError.errorString();
+        sonicWarning() << "Received invalid data:" << jsonError.errorString();
     } else if (const auto response = doc[u"response"_s].toObject(); !response.isEmpty()) {
         // Server returns some HTTP states as JSON data.
         const int errorCode = response[u"code"_s].toInt();
-        qCWarning(WEATHER::ION::BBCUKMET) << "Received server error:" << errorCode << response[u"message"_s].toString();
+        sonicWarning() << "Received server error:" << errorCode << response[u"message"_s].toString();
         if (errorCode == 202) {
             // State "202 Accepted" means it's getting the data ready. Retry
             if (const int delay_sec = secondsToRetry(); delay_sec > 0) {
@@ -499,11 +500,11 @@ void UKMETIon::forecast_slotJobFinished(KJob *job)
     const auto doc = QJsonDocument::fromJson(m_forecastData, &jsonError);
 
     if (doc.isNull()) {
-        qCWarning(WEATHER::ION::BBCUKMET) << "Received invalid data:" << jsonError.errorString();
+        sonicWarning() << "Received invalid data:" << jsonError.errorString();
     } else if (const auto response = doc[u"response"_s].toObject(); !response.isEmpty()) {
         // Server returns some HTTP states as JSON data.
         const int errorCode = response[u"code"_s].toInt();
-        qCWarning(WEATHER::ION::BBCUKMET) << "Received server error:" << errorCode << response[u"message"_s].toString();
+        sonicWarning() << "Received server error:" << errorCode << response[u"message"_s].toString();
         if (errorCode == 202) {
             // State "202 Accepted" means it's getting the data ready. Retry
             if (const int delay_sec = secondsToRetry(); delay_sec > 0) {
@@ -541,7 +542,7 @@ bool UKMETIon::readObservationData(const QJsonDocument &doc)
     // Observation data
     const QJsonArray observations = doc[u"observations"_s].toArray();
     if (observations.isEmpty()) {
-        qCDebug(WEATHER::ION::BBCUKMET) << "Malformed observation report" << doc;
+        sonicDebug() << "Malformed observation report" << doc;
         return false;
     }
     const QJsonObject observation = observations.first().toObject();
@@ -573,7 +574,7 @@ bool UKMETIon::readObservationData(const QJsonDocument &doc)
 
     current.visibilityStr = observation[u"visibility"_s].toString();
 
-    qCDebug(WEATHER::ION::BBCUKMET) << "Read observation data:" << m_weatherData->current.obsTime << m_weatherData->current.condition;
+    sonicDebug() << "Read observation data:" << m_weatherData->current.obsTime << m_weatherData->current.condition;
 
     return true;
 }
@@ -582,7 +583,7 @@ bool UKMETIon::readForecast(const QJsonDocument &doc)
 {
     const QJsonArray info = doc[u"forecasts"_s].toArray();
     if (info.isEmpty()) {
-        qCDebug(WEATHER::ION::BBCUKMET) << "Malformed forecast report" << doc;
+        sonicDebug() << "Malformed forecast report" << doc;
         return false;
     }
 
@@ -602,7 +603,7 @@ bool UKMETIon::readForecast(const QJsonDocument &doc)
         isTonight = false; // Just use it on the first report
     }
 
-    qCDebug(WEATHER::ION::BBCUKMET) << "Read forecast data:" << m_weatherData->forecasts.count() << "days";
+    sonicDebug() << "Read forecast data:" << m_weatherData->forecasts.count() << "days";
 
     return true;
 }
@@ -630,11 +631,11 @@ WeatherData::ForecastInfo UKMETIon::parseForecastReport(const QJsonObject &repor
 
 void UKMETIon::validate()
 {
-    qCDebug(WEATHER::ION::BBCUKMET) << "validating...";
+    sonicDebug() << "validating...";
     if (m_locations.isEmpty()) {
         m_locationPromise->finish();
         m_locationPromise.reset();
-        qCDebug(WEATHER::ION::BBCUKMET) << "locations are empty. Return";
+        sonicDebug() << "locations are empty. Return";
         return;
     }
 
@@ -649,7 +650,7 @@ void UKMETIon::validate()
         locations->addLocation(location);
     }
 
-    qCDebug(WEATHER::ION::BBCUKMET) << "Validated. Clear and return";
+    sonicDebug() << "Validated. Clear and return";
 
     m_locationPromise->addResult(locations);
     m_locationPromise->finish();
@@ -771,7 +772,7 @@ void UKMETIon::updateWeather()
 
     m_forecastPromise->addResult(forecast);
 
-    qCDebug(WEATHER::ION::BBCUKMET) << "Updated weather data for" << m_placeName;
+    sonicDebug() << "Updated weather data for" << m_placeName;
 }
 
 #include "ion_bbcukmet.moc"

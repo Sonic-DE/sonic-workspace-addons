@@ -8,7 +8,6 @@
 #include "comic.h"
 
 #include <QDate>
-#include <QDebug>
 #include <QFileInfo>
 #include <QImage>
 #include <QNetworkInformation>
@@ -17,11 +16,11 @@
 #include <QTimer>
 
 #include <KPackage/PackageLoader>
-#include <QLoggingCategory>
 #include <qtdeprecationdefinitions.h>
 
+#include <Sonic/Logging/Log>
+
 #include "cachedprovider.h"
-#include "comic_debug.h"
 #include "comicprovider.h"
 #include "comicproviderkross.h"
 #include "types.h"
@@ -42,7 +41,7 @@ QList<ComicProviderInfo> ComicEngine::loadProviders()
     QList<ComicProviderInfo> providers;
     for (const auto &comicPackage : comics) {
         const KPluginMetaData comic = comicPackage.metadata();
-        qCDebug(PLASMA_COMIC) << "ComicEngine::loadProviders()  service name=" << comic.name();
+        sonicDebug() << "ComicEngine::loadProviders()  service name=" << comic.name();
         ComicProviderInfo data;
         data.pluginId = comic.pluginId();
         data.name = comic.name();
@@ -99,7 +98,7 @@ bool ComicEngine::requestSource(const QString &identifier, RequestReason reason)
     // ... start a new query otherwise
     if (parts.count() < 2) {
         Q_EMIT requestFinished(ComicMetaData{.reason = reason, .identifier = identifier, .error = true});
-        qCWarning(PLASMA_COMIC) << "Less than two arguments specified.";
+        sonicWarning() << "Less than two arguments specified.";
         return false;
     }
     if (!mProviders.contains(parts[0])) {
@@ -107,7 +106,7 @@ bool ComicEngine::requestSource(const QString &identifier, RequestReason reason)
         loadProviders();
         if (!mProviders.contains(parts[0])) {
             Q_EMIT requestFinished(ComicMetaData{.reason = reason, .identifier = identifier, .error = true});
-            qCWarning(PLASMA_COMIC) << identifier << "comic plugin does not seem to be installed.";
+            sonicWarning() << identifier << "comic plugin does not seem to be installed.";
             return false;
         }
     }
@@ -115,7 +114,7 @@ bool ComicEngine::requestSource(const QString &identifier, RequestReason reason)
 
     // check if there is a connection
     if (!isOnline()) {
-        qCDebug(PLASMA_COMIC) << "Currently offline, requested identifier was" << mIdentifierError;
+        sonicDebug() << "Currently offline, requested identifier was" << mIdentifierError;
         mIdentifierError = identifier;
         ComicMetaData data;
         data.error = true;
@@ -123,7 +122,7 @@ bool ComicEngine::requestSource(const QString &identifier, RequestReason reason)
         data.identifier = identifier;
         data.previousIdentifier = lastCachedIdentifier(identifier);
         Q_EMIT requestFinished(data);
-        qCDebug(PLASMA_COMIC) << "No internet connection, using cached data";
+        sonicDebug() << "No internet connection, using cached data";
         return true;
     }
 
@@ -159,7 +158,7 @@ void ComicEngine::finished(ComicProvider *provider)
 {
     // sets the data
     if (provider->image().isNull()) {
-        qCWarning(PLASMA_COMIC) << "Provider returned null image" << provider->name();
+        sonicWarning() << "Provider returned null image" << provider->name();
         error(provider);
         return;
     }
@@ -211,7 +210,7 @@ void ComicEngine::error(ComicProvider *provider)
     QString identifier(provider->identifier());
     mIdentifierError = identifier;
 
-    qCWarning(PLASMA_COMIC) << identifier << "plugin reported an error.";
+    sonicWarning() << identifier << "plugin reported an error.";
 
     ComicMetaData data = metaDataFromProvider(provider);
     data.error = true;

@@ -4,7 +4,6 @@
 */
 
 #include "sysfs.h"
-#include "kameleon_debug.h"
 
 #include <KAuth/Action>
 #include <KAuth/ActionReply>
@@ -16,6 +15,8 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QString>
+
+#include <Sonic/Logging/Log>
 
 using namespace Qt::StringLiterals;
 
@@ -54,7 +55,7 @@ void Sysfs::findRgbLedDevices()
             continue;
         }
         if (!indexFile.open(QIODevice::ReadOnly)) {
-            qCWarning(KAMELEON) << "failed to open" << indexFile.fileName() << indexFile.error() << indexFile.errorString();
+            sonicWarning() << "failed to open" << indexFile.fileName() << indexFile.error() << indexFile.errorString();
             continue;
         }
         QString colorIndexStr = QString::fromLocal8Bit(indexFile.readAll()).trimmed();
@@ -64,11 +65,11 @@ void Sysfs::findRgbLedDevices()
                                                                                                                                              // blue"
                                                                                                                                              // -> "rgb"
         if (!(colorIndex.length() == 3 && colorIndex.contains("r"_L1) && colorIndex.contains("g"_L1) && colorIndex.contains("b"_L1))) {
-            qCWarning(KAMELEON) << "invalid color index" << colorIndexStr << "read from" << LED_INDEX_FILE << "for device" << ledDevice;
+            sonicWarning() << "invalid color index" << colorIndexStr << "read from" << LED_INDEX_FILE << "for device" << ledDevice;
             continue;
         }
 
-        qCDebug(KAMELEON) << "found RGB LED device" << ledDevice;
+        sonicDebug() << "found RGB LED device" << ledDevice;
         m_rgbLedDevices.append(ledDevice);
         m_deviceRgbIndices.append(colorIndex);
     }
@@ -101,10 +102,10 @@ void Sysfs::applyColor(const QColor &color)
 
     connect(job, &KAuth::ExecuteJob::result, this, [job, color] {
         if (job->error()) {
-            qCWarning(KAMELEON) << "failed to write color to devices" << job->errorText();
+            sonicWarning() << "failed to write color to devices" << job->errorText();
             return;
         }
-        qCDebug(KAMELEON) << "wrote color" << color.name() << "to LED devices";
+        sonicDebug() << "wrote color" << color.name() << "to LED devices";
     });
     job->start();
 }

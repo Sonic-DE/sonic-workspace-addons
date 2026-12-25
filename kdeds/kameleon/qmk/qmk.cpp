@@ -2,12 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Harald Sitter <sitter@kde.org>
 
 #include "qmk.h"
-#include "kameleon_debug.h"
 
 #include <QColor>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusReply>
+
+#include <Sonic/Logging/Log>
 
 using namespace Qt::StringLiterals;
 
@@ -21,14 +22,14 @@ QMK::QMK(QObject *parent)
         watcher->deleteLater();
         QDBusPendingReply<bool> reply = *watcher;
         if (reply.isError()) {
-            qCWarning(KAMELEON) << "Failed to call helper:" << reply.error().message();
+            sonicWarning() << "Failed to call helper:" << reply.error().message();
             return;
         }
         m_supported = reply.value();
         if (m_supported) {
-            qCDebug(KAMELEON) << "QMK support detected";
+            sonicDebug() << "QMK support detected";
         } else {
-            qCDebug(KAMELEON) << "No QMK support detected";
+            sonicDebug() << "No QMK support detected";
         }
         Q_EMIT supportedChanged();
     });
@@ -49,7 +50,7 @@ void QMK::applyColor(const QColor &color)
         watcher->deleteLater();
         QDBusPendingReply<void> reply = *watcher;
         if (reply.isError()) {
-            qCWarning(KAMELEON) << "Failed to call helper:" << reply.error().message();
+            sonicWarning() << "Failed to call helper:" << reply.error().message();
             return;
         }
     });

@@ -13,8 +13,11 @@
 #include <KRunner/QueryMatch>
 // Qt
 #include <QClipboard>
-#include <QDebug>
 #include <QGuiApplication>
+
+#include <Sonic/Logging/Log>
+
+SONIC_LOGGING_COMPONENT("org.sonicde.workspace-addons.krunner.characters")
 
 CharacterRunner::CharacterRunner(QObject *parent, const KPluginMetaData &metaData)
     : AbstractRunner(parent, metaData)
@@ -34,7 +37,7 @@ void CharacterRunner::reloadConfiguration()
     if (m_codes.size() != m_aliases.size()) {
         m_aliases.clear();
         m_codes.clear();
-        qWarning() << "Config entries for alias list and code list have different sizes, ignoring all.";
+        sonicWarning() << "Config entries for alias list and code list have different sizes, ignoring all.";
     }
 
     addSyntax(m_triggerWord + QStringLiteral(":q:"), i18n("Creates Characters from :q: if it is a hexadecimal code or defined alias."));
